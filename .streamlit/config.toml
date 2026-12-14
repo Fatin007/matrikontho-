@@ -1,0 +1,8 @@
+# Pin the light palette so the plum "split stage" theme (assets/theme.css)
+# looks the same whatever the viewer's OS dark-mode setting is.
+[theme]
+base = "light"
+primaryColor = "#9b3a6b"
+backgroundColor = "#fff8f6"
+secondaryBackgroundColor = "#f8ebf0"
+textColor = "#3b1f2b"

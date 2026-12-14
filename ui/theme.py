@@ -16,7 +16,7 @@ BRAND_TAGLINE = "আপনার কণ্ঠই আপনার সুরক্
 
 STEPS = ("বলুন", "নিশ্চিত করুন", "ফলাফল")
 
-_MIC_SVG = (
+MIC_SVG = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     '<rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" fill-opacity=".18"/>'
@@ -104,7 +104,7 @@ def render_hero(speaker: str = "mother") -> None:
         '<div class="mk-hero">'
         '<div class="mk-mic-wrap"><span class="ring mk-ring r1"></span>'
         '<span class="ring mk-ring r2"></span><span class="ring mk-ring r3"></span>'
-        f'<div class="mk-mic">{_MIC_SVG}</div></div>'
+        f'<div class="mk-mic">{MIC_SVG}</div></div>'
         f'<div class="mk-wave" aria-hidden="true">{bars}</div>'
         f'<div class="mk-title">{title}</div>'
         f'<div class="mk-sub">{sub}</div>'

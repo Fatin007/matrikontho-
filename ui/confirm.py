@@ -39,6 +39,7 @@ def render_confirm(context: dict) -> None:
         clear_result()
         with st.spinner("প্রাথমিক ঝুঁকি মূল্যায়ন করা হচ্ছে..."):
             st.session_state["result"] = assess(ext, context=context)
+        st.rerun()  # stepper and voice panel are drawn above; move them to step 3
 
 
 def _render_method_notice(method: str) -> None:

@@ -70,8 +70,12 @@ def render_speech_input(context: dict) -> None:
     else:
         st.write("আসসালামু আলাইকুম। আমি মাতৃকণ্ঠ। আপনার শরীরের কোনো সমস্যা হচ্ছে? আমাকে বলুন।")
 
-    _render_audio_input()
+    render_audio_input()
+    render_transcript_input(context)
 
+
+def render_transcript_input(context: dict) -> None:
+    """Editable transcript box and the analyse button."""
     st.markdown("#### ✍️ বক্তব্যের লেখা")
     transcript = st.text_area(
         "লেখাটি যাচাই করুন এবং প্রয়োজনে সংশোধন করুন",
@@ -133,8 +137,9 @@ def _check_audio(payload: bytes):
     return "ok", ""
 
 
-def _render_audio_input() -> None:
-    st.markdown("#### 🎙️ অডিও ইনপুট")
+def render_audio_input(show_heading: bool = True) -> None:
+    if show_heading:
+        st.markdown("#### 🎙️ অডিও ইনপুট")
     audio = st.audio_input("মাইক্রোফোনে কথা বলুন", key="recorded_audio")
     st.caption(
         "নিজের এলাকার ভাষাতেই বলুন। ৫-১০ সেকেন্ড ধরে, ফোন মুখের কাছে রেখে, শান্ত জায়গায় বললে ভালো ফল আসে।"
@@ -218,3 +223,5 @@ def _analyze(transcript: str, context: dict) -> None:
     if _looks_like_garbage(base):
         base = ext.get("standard_bangla") or ""
     st.session_state["transcript"] = base
+    # Rerun so the stepper and voice panel (drawn earlier on the page) move to step 2.
+    st.rerun()

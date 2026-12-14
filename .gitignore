@@ -43,7 +43,8 @@ models/
 *.swp
 .DS_Store
 Thumbs.db
-.streamlit
+.streamlit/*
+!.streamlit/config.toml
 .agents/
 .claude/
 

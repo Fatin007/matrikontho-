@@ -3,10 +3,11 @@
 Each screen lives in ui/; clinical logic lives in modules/.
 """
 
+from html import escape
 from pathlib import Path
 import streamlit as st
 
-st.set_page_config(page_title="মাতৃকণ্ঠ | Matrikontho", page_icon="🌸", layout="centered")
+st.set_page_config(page_title="মাতৃকণ্ঠ | Matrikontho", page_icon="🌸", layout="wide")
 
 from modules import auth  # noqa: E402
 from modules.care_workflow import (  # noqa: E402
@@ -25,12 +26,20 @@ from ui.dashboard import render_dashboard  # noqa: E402
 from ui.debug import render_debug_sidebar  # noqa: E402
 from ui.header import load_stylesheet, render_header  # noqa: E402
 from ui.limitations import render_limitations  # noqa: E402
-from ui.record import render_case_info, render_speech_input  # noqa: E402
+from ui.record import render_audio_input, render_case_info, render_transcript_input  # noqa: E402
 from ui.referral import render_referral  # noqa: E402
 from ui.result import render_result  # noqa: E402
 from ui.state import init_state  # noqa: E402
+from ui.theme import MIC_SVG, current_step, render_stepper  # noqa: E402
 
 LOGO_SVG_PATH = Path(__file__).resolve().parent / "assets" / "logo.svg"
+_LOGO_LIGHT_PATH = Path(__file__).resolve().parent / "assets" / "logo-light.svg"
+# Pale copy of the logo for the plum voice panel.
+_LOGO_LIGHT_SVG = (
+    _LOGO_LIGHT_PATH.read_text(encoding="utf-8").strip().replace("\n", "")
+    if _LOGO_LIGHT_PATH.exists()
+    else ""
+)
 
 
 def apply_theme_css() -> None:
@@ -77,122 +86,124 @@ def _render_first_screen_login() -> bool:
     if st.session_state.get("auth_user"):
         return True
 
-    render_animated_logo(
-        title="মাতৃকণ্ঠ",
-        tagline="Smart Maternal Healthcare & Emergency Response",
-    )
-    st.markdown("### লগইন / রেজিস্ট্রেশন")
-    st.caption("অ্যাপে প্রবেশ করতে মা অথবা স্বাস্থ্যকর্মী হিসেবে লগইন বা রেজিস্ট্রেশন করুন।")
+    _, login_col, _ = st.columns([1, 1.6, 1])
+    with login_col:
+        render_animated_logo(
+            title="মাতৃকণ্ঠ",
+            tagline="Smart Maternal Healthcare & Emergency Response",
+        )
+        st.markdown("### লগইন / রেজিস্ট্রেশন")
+        st.caption("অ্যাপে প্রবেশ করতে মা অথবা স্বাস্থ্যকর্মী হিসেবে লগইন বা রেজিস্ট্রেশন করুন।")
 
-    if "selected_login_role" not in st.session_state:
-        st.session_state["selected_login_role"] = "mother"
-
-    col1, col2 = st.columns(2, gap="medium")
-    with col1:
-        st.markdown("#### মা (Pregnant Woman)")
-        st.caption("নিজের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন বা নতুন অ্যাকাউন্ট খুলুন।")
-        if st.button(
-            "মা হিসেবে এগিয়ে যান",
-            key="role_btn_mother",
-            use_container_width=True,
-            type="primary" if st.session_state["selected_login_role"] == "mother" else "secondary",
-        ):
+        if "selected_login_role" not in st.session_state:
             st.session_state["selected_login_role"] = "mother"
-            st.rerun()
 
-    with col2:
-        st.markdown("#### স্বাস্থ্যকর্মী (Health Worker)")
-        st.caption("নতুন স্বাস্থ্যকর্মী অ্যাকাউন্ট খুলুন বা নির্ধারিত ইউজারনেম ও পাসওয়ার্ডে লগইন করুন।")
-        if st.button(
-            "স্বাস্থ্যকর্মী হিসেবে এগিয়ে যান",
-            key="role_btn_hw",
-            use_container_width=True,
-            type="primary" if st.session_state["selected_login_role"] == "health_worker" else "secondary",
-        ):
-            st.session_state["selected_login_role"] = "health_worker"
-            st.rerun()
+        col1, col2 = st.columns(2, gap="medium")
+        with col1:
+            st.markdown("#### মা (Pregnant Woman)")
+            st.caption("নিজের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন বা নতুন অ্যাকাউন্ট খুলুন।")
+            if st.button(
+                "মা হিসেবে এগিয়ে যান",
+                key="role_btn_mother",
+                use_container_width=True,
+                type="primary" if st.session_state["selected_login_role"] == "mother" else "secondary",
+            ):
+                st.session_state["selected_login_role"] = "mother"
+                st.rerun()
 
-    st.divider()
+        with col2:
+            st.markdown("#### স্বাস্থ্যকর্মী (Health Worker)")
+            st.caption("নতুন স্বাস্থ্যকর্মী অ্যাকাউন্ট খুলুন বা নির্ধারিত ইউজারনেম ও পাসওয়ার্ডে লগইন করুন।")
+            if st.button(
+                "স্বাস্থ্যকর্মী হিসেবে এগিয়ে যান",
+                key="role_btn_hw",
+                use_container_width=True,
+                type="primary" if st.session_state["selected_login_role"] == "health_worker" else "secondary",
+            ):
+                st.session_state["selected_login_role"] = "health_worker"
+                st.rerun()
 
-    selected_role = st.session_state["selected_login_role"]
+        st.divider()
 
-    if selected_role == "mother":
-        tab_login, tab_register = st.tabs(["লগইন (মা)", "নতুন অ্যাকাউন্ট (মা)"])
+        selected_role = st.session_state["selected_login_role"]
 
-        with tab_login:
-            with st.form("mother_login_form"):
-                phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
-                password = st.text_input("পাসওয়ার্ড", type="password")
-                submitted = st.form_submit_button("লগইন করুন", type="primary", use_container_width=True)
-                if submitted:
-                    user, err = auth.authenticate("mother", phone, password)
-                    if err:
-                        st.error(err)
-                    else:
-                        _complete_login(user)
+        if selected_role == "mother":
+            tab_login, tab_register = st.tabs(["লগইন (মা)", "নতুন অ্যাকাউন্ট (মা)"])
 
-        with tab_register:
-            with st.form("mother_register_form"):
-                full_name = st.text_input("পূর্ণ নাম", placeholder="যেমন: তানিয়া আক্তার")
-                phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
-                password = st.text_input("পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", type="password")
-                confirm = st.text_input("পাসওয়ার্ড পুনরায় লিখুন", type="password")
-                submitted = st.form_submit_button("অ্যাকাউন্ট তৈরি করুন", type="primary", use_container_width=True)
-                if submitted:
-                    if password != confirm:
-                        st.error("দুটি পাসওয়ার্ড এক হয়নি।")
-                    else:
-                        user, err = auth.register_mother(full_name, phone, password)
+            with tab_login:
+                with st.form("mother_login_form"):
+                    phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
+                    password = st.text_input("পাসওয়ার্ড", type="password")
+                    submitted = st.form_submit_button("লগইন করুন", type="primary", use_container_width=True)
+                    if submitted:
+                        user, err = auth.authenticate("mother", phone, password)
                         if err:
                             st.error(err)
                         else:
                             _complete_login(user)
 
-    else:
-        tab_hw_login, tab_hw_register = st.tabs(["লগইন (স্বাস্থ্যকর্মী)", "নতুন অ্যাকাউন্ট (স্বাস্থ্যকর্মী)"])
+            with tab_register:
+                with st.form("mother_register_form"):
+                    full_name = st.text_input("পূর্ণ নাম", placeholder="যেমন: তানিয়া আক্তার")
+                    phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
+                    password = st.text_input("পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", type="password")
+                    confirm = st.text_input("পাসওয়ার্ড পুনরায় লিখুন", type="password")
+                    submitted = st.form_submit_button("অ্যাকাউন্ট তৈরি করুন", type="primary", use_container_width=True)
+                    if submitted:
+                        if password != confirm:
+                            st.error("দুটি পাসওয়ার্ড এক হয়নি।")
+                        else:
+                            user, err = auth.register_mother(full_name, phone, password)
+                            if err:
+                                st.error(err)
+                            else:
+                                _complete_login(user)
 
-        with tab_hw_login:
-            st.info("ডেমো স্বাস্থ্যকর্মী: ইউজারনেম `demo`, পাসওয়ার্ড `demo1234`")
-            with st.form("hw_login_form"):
-                username = st.text_input("ইউজারনেম", placeholder="demo")
-                password = st.text_input("পাসওয়ার্ড", type="password")
-                submitted = st.form_submit_button("স্বাস্থ্যকর্মী লগইন", type="primary", use_container_width=True)
-                if submitted:
-                    user, err = auth.authenticate("health_worker", username, password)
-                    if err:
-                        st.error(err)
-                    else:
-                        _complete_login(user)
+        else:
+            tab_hw_login, tab_hw_register = st.tabs(["লগইন (স্বাস্থ্যকর্মী)", "নতুন অ্যাকাউন্ট (স্বাস্থ্যকর্মী)"])
 
-        with tab_hw_register:
-            st.caption("রেজিস্ট্রেশন ও লগইনের পর আপনার নোটিফিকেশন স্বয়ংক্রিয়ভাবে চালু (ON) থাকবে।")
-            with st.form("hw_register_form"):
-                full_name = st.text_input("পূর্ণ নাম", placeholder="যেমন: নুসরাত জাহান")
-                username = st.text_input("ইউজারনেম", placeholder="যেমন: nusrat_hw")
-                designation = st.text_input("পদবি", placeholder="যেমন: সিনিয়র স্টাফ নার্স / FWV")
-                health_complex = st.text_input("হাসপাতাল / স্বাস্থ্য কমপ্লেক্স", placeholder="যেমন: কুমিল্লা সদর হাসপাতাল")
-                assigned_area = st.text_input("নির্ধারিত এলাকা", placeholder="যেমন: সদর দক্ষিণ")
-                phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
-                password = st.text_input("পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", type="password")
-                confirm = st.text_input("পাসওয়ার্ড পুনরায় লিখুন", type="password")
-                submitted = st.form_submit_button("স্বাস্থ্যকর্মী অ্যাকাউন্ট খুলুন", type="primary", use_container_width=True)
-                if submitted:
-                    if password != confirm:
-                        st.error("দুটি পাসওয়ার্ড এক হয়নি।")
-                    else:
-                        user, err = auth.register_health_worker(
-                            full_name=full_name,
-                            username=username,
-                            password=password,
-                            designation=designation,
-                            health_complex=health_complex,
-                            phone=phone,
-                            assigned_area=assigned_area,
-                        )
+            with tab_hw_login:
+                st.info("ডেমো স্বাস্থ্যকর্মী: ইউজারনেম `demo`, পাসওয়ার্ড `demo1234`")
+                with st.form("hw_login_form"):
+                    username = st.text_input("ইউজারনেম", placeholder="demo")
+                    password = st.text_input("পাসওয়ার্ড", type="password")
+                    submitted = st.form_submit_button("স্বাস্থ্যকর্মী লগইন", type="primary", use_container_width=True)
+                    if submitted:
+                        user, err = auth.authenticate("health_worker", username, password)
                         if err:
                             st.error(err)
                         else:
                             _complete_login(user)
+
+            with tab_hw_register:
+                st.caption("রেজিস্ট্রেশন ও লগইনের পর আপনার নোটিফিকেশন স্বয়ংক্রিয়ভাবে চালু (ON) থাকবে।")
+                with st.form("hw_register_form"):
+                    full_name = st.text_input("পূর্ণ নাম", placeholder="যেমন: নুসরাত জাহান")
+                    username = st.text_input("ইউজারনেম", placeholder="যেমন: nusrat_hw")
+                    designation = st.text_input("পদবি", placeholder="যেমন: সিনিয়র স্টাফ নার্স / FWV")
+                    health_complex = st.text_input("হাসপাতাল / স্বাস্থ্য কমপ্লেক্স", placeholder="যেমন: কুমিল্লা সদর হাসপাতাল")
+                    assigned_area = st.text_input("নির্ধারিত এলাকা", placeholder="যেমন: সদর দক্ষিণ")
+                    phone = st.text_input("মোবাইল নম্বর", placeholder="01712345678")
+                    password = st.text_input("পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", type="password")
+                    confirm = st.text_input("পাসওয়ার্ড পুনরায় লিখুন", type="password")
+                    submitted = st.form_submit_button("স্বাস্থ্যকর্মী অ্যাকাউন্ট খুলুন", type="primary", use_container_width=True)
+                    if submitted:
+                        if password != confirm:
+                            st.error("দুটি পাসওয়ার্ড এক হয়নি।")
+                        else:
+                            user, err = auth.register_health_worker(
+                                full_name=full_name,
+                                username=username,
+                                password=password,
+                                designation=designation,
+                                health_complex=health_complex,
+                                phone=phone,
+                                assigned_area=assigned_area,
+                            )
+                            if err:
+                                st.error(err)
+                            else:
+                                _complete_login(user)
 
     return False
 
@@ -220,34 +231,49 @@ def _render_user_sidebar() -> None:
             st.rerun()
 
 
-def _render_highlighted_voice_spotlight() -> None:
-    """Highlight voice symptom reporting prominently with high-contrast text."""
-    is_recording = bool(
-        st.session_state.get("is_recording")
-        or st.session_state.get("recording")
-        or st.session_state.get("voice_active")
-    )
-    active_cls = " is-active" if is_recording else ""
-    status_text = "রেকর্ডিং চলছে — কথা বলুন" if is_recording else "ভয়েস দিয়ে সমস্যা বলুন"
+def _render_voice_stage() -> None:
+    """Left 'stage' panel: brand, big mic, the recorder. Sticky on laptops.
 
-    html = (
-        f'<div class="mk-voice-stage{active_cls}">'
-        f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">'
-        f'<span class="mk-mic-badge">🎙️ {status_text}</span>'
-        f'<span class="mk-voice-hint">টাইপ না করেও সহজে বলুন</span>'
-        f'</div>'
-        f'<div class="mk-voice-title">আপনার শারীরিক সমস্যার কথা বলুন</div>'
-        f'<div class="mk-voice-desc">আপনার সমস্যাগুলো আমাদের জানান। আমরা আপনাকে সঠিক পরামর্শ দিতে সাহায্য করব।</div>'
-        f'<div class="mk-wave-row">'
-        f'<span class="mk-wave-bar"></span>'
-        f'<span class="mk-wave-bar"></span>'
-        f'<span class="mk-wave-bar"></span>'
-        f'<span class="mk-wave-bar"></span>'
-        f'<span class="mk-wave-bar"></span>'
-        f'</div>'
-        f'</div>'
-    )
-    st.markdown(html, unsafe_allow_html=True)
+    From step 2 on, the panel also shows what she said; on phones (stacked
+    layout) the big mic hides so the confirm buttons stay on the first screen.
+    """
+    user = st.session_state.get("auth_user") or {}
+    initial = escape((user.get("full_name") or "ম").strip()[:1])
+    step = current_step()
+    ext = st.session_state.get("extraction") or {}
+    heard = (ext.get("heard") or st.session_state.get("transcript") or "").strip()
+    compact = " is-compact" if step > 1 else ""
+    bars = "<i></i>" * 11
+
+    heard_html = ""
+    if step > 1 and heard:
+        heard_html = (
+            '<div class="mk-heard">'
+            f'<span class="mk-heard-mic">{MIC_SVG}</span>'
+            '<div><div class="mk-heard-label">আপনি বলেছেন</div>'
+            f'<div class="mk-heard-text">“{escape(heard[:220])}{"…" if len(heard) > 220 else ""}”</div></div>'
+            "</div>"
+        )
+
+    with st.container(key="mk_stage"):
+        st.markdown(
+            '<div class="mk-stage-top">'
+            f'<div class="mk-stage-brand">{_LOGO_LIGHT_SVG}'
+            '<div><div class="mk-stage-name">মাতৃকণ্ঠ</div>'
+            '<div class="mk-stage-tag">আপনার কণ্ঠই আপনার সুরক্ষা</div></div></div>'
+            f'<div class="mk-avatar" title="{escape(user.get("full_name") or "")}">{initial}</div>'
+            "</div>"
+            f'<div class="mk-stage-hero{compact}">'
+            '<div class="mk-ring-wrap"><span class="mk-ring r1"></span><span class="mk-ring r2"></span>'
+            f'<div class="mk-stage-mic">{MIC_SVG}</div></div>'
+            '<div class="mk-stage-title">চাপ দিন এবং আপনার সমস্যা বলুন</div>'
+            '<div class="mk-stage-sub">নিজের এলাকার ভাষাতেই বলুন — আমরা শুনছি</div>'
+            f'<div class="mk-stage-wave" aria-hidden="true">{bars}</div>'
+            "</div>"
+            f"{heard_html}",
+            unsafe_allow_html=True,
+        )
+        render_audio_input(show_heading=False)
 
 
 def _detect_risk_level(result_obj) -> str:
@@ -347,17 +373,37 @@ def _render_mother_hospital_and_dispatch(context: dict, result_obj, advice=None)
 
 
 def _render_mother_screen() -> None:
-    """Dedicated workflow exclusively for mothers."""
+    """Split stage: voice panel on the left, the step-by-step flow on the right."""
     assess_tab, limits_tab = st.tabs(["🎙️ নতুন মূল্যায়ন ও সহায়তা", "ℹ️ সীমাবদ্ধতা"])
 
     with assess_tab:
-        context = render_case_info()
-        _render_highlighted_voice_spotlight()
-        render_speech_input(context)
-        render_confirm(context)
-        if st.session_state["result"] is not None:
-            advice = render_result()
-            _render_mother_hospital_and_dispatch(context, st.session_state["result"], advice)
+        stage_col, flow_col = st.columns([5, 7], gap="large")
+        with stage_col:
+            _render_voice_stage()
+        with flow_col:
+            render_stepper()
+            st.markdown(
+                '<div class="mk-disclaimer">এটি পরীক্ষামূলক স্ক্রিনিং সহায়ক—রোগ নির্ণয় বা চিকিৎসার বিকল্প নয়। '
+                "জরুরি সমস্যা হলে AI-এর উত্তরের অপেক্ষা না করে হাসপাতালে যান।</div>",
+                unsafe_allow_html=True,
+            )
+            with st.container(key="mk_card_info"):
+                if current_step() == 1:
+                    context = render_case_info()
+                    render_transcript_input(context)
+                else:
+                    # Already answered: fold it away so the next step is near the top.
+                    with st.expander("✍️ রোগীর তথ্য ও বক্তব্য দেখুন / সম্পাদনা করুন", expanded=False):
+                        context = render_case_info()
+                        render_transcript_input(context)
+            if st.session_state["extraction"] is not None:
+                with st.container(key="mk_card_confirm"):
+                    render_confirm(context)
+            if st.session_state["result"] is not None:
+                with st.container(key="mk_card_result"):
+                    advice = render_result()
+                with st.container(key="mk_card_dispatch"):
+                    _render_mother_hospital_and_dispatch(context, st.session_state["result"], advice)
 
     with limits_tab:
         render_limitations()
@@ -520,11 +566,11 @@ if not _render_first_screen_login():
     st.stop()
 
 _render_user_sidebar()
-render_header()
-render_animated_logo()
 
 active_user = st.session_state.get("auth_user") or {}
 if active_user.get("role") == "health_worker":
+    render_header()
+    render_animated_logo()
     _render_health_worker_screen()
 else:
     _render_mother_screen()
