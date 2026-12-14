@@ -81,10 +81,13 @@ def render_stepper(step: int | None = None) -> None:
     parts = []
     for i, label in enumerate(STEPS, start=1):
         state = "done" if i < step else "active" if i == step else ""
+        if i == step - 1:
+            state += " just"  # the step finished most recently gets the tick pop
         mark = "✓" if i < step else str(i)
         parts.append(f'<div class="mk-step {state}"><span class="n">{mark}</span>{label}</div>')
         if i < len(STEPS):
-            parts.append('<div class="mk-step-line"></div>')
+            line = "filled" if i < step - 1 else "fill" if i == step - 1 else ""
+            parts.append(f'<div class="mk-step-line {line}"></div>')
     _html(f'<div class="mk-steps">{"".join(parts)}</div>')
 
 

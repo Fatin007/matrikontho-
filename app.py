@@ -30,6 +30,7 @@ from ui.record import render_audio_input, render_case_info, render_transcript_in
 from ui.referral import render_referral  # noqa: E402
 from ui.result import render_result  # noqa: E402
 from ui.state import init_state  # noqa: E402
+from ui.voice_viz import render_voice_viz  # noqa: E402
 from ui.theme import MIC_SVG, current_step, render_stepper  # noqa: E402
 
 LOGO_SVG_PATH = Path(__file__).resolve().parent / "assets" / "logo.svg"
@@ -266,7 +267,9 @@ def _render_voice_stage() -> None:
             f'<div class="mk-stage-hero{compact}">'
             '<div class="mk-ring-wrap"><span class="mk-ring r1"></span><span class="mk-ring r2"></span>'
             f'<div class="mk-stage-mic">{MIC_SVG}</div></div>'
-            '<div class="mk-stage-title">চাপ দিন এবং আপনার সমস্যা বলুন</div>'
+            '<div class="mk-stage-title"><span class="idle">চাপ দিন এবং আপনার সমস্যা বলুন</span>'
+            '<span class="rec">শুনছি… বলতে থাকুন</span>'
+            '<span class="think">বুঝার চেষ্টা করছি…</span></div>'
             '<div class="mk-stage-sub">নিজের এলাকার ভাষাতেই বলুন — আমরা শুনছি</div>'
             f'<div class="mk-stage-wave" aria-hidden="true">{bars}</div>'
             "</div>"
@@ -274,6 +277,7 @@ def _render_voice_stage() -> None:
             unsafe_allow_html=True,
         )
         render_audio_input(show_heading=False)
+        render_voice_viz()
 
 
 def _detect_risk_level(result_obj) -> str:
