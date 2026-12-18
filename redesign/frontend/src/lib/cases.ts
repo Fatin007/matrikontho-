@@ -16,7 +16,10 @@ export const FACILITIES = [
 export type Hospital = {
   id: string;
   name: string;
+  type: "medical_college" | "national" | "district" | "mcwc" | "uhc";
   area: string;
+  lat: number;
+  lng: number;
   address: string;
   ambulance_label: string;
   ambulance_phone: string;

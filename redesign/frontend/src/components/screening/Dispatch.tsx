@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, errorText, NoticeBox, PrimaryButton, SecondaryButton, TextInput, inputClass, type Notice } from "@/components/ui";
 import type { Profile } from "@/lib/api";
 import {
@@ -14,7 +14,9 @@ import {
   type CareCase,
   type Hospital,
 } from "@/lib/cases";
+import { kmText, nearest, type Point } from "@/lib/geo";
 import type { CaseInfo, Extraction, RiskResult } from "@/lib/screening";
+import { MapPicker } from "./MapPicker";
 
 type Props = { profile: Profile; info: CaseInfo; ext: Extraction; result: RiskResult; transcript: string };
 
@@ -25,19 +27,56 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
   const [records, setRecords] = useState<CareCase[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  const [point, setPoint] = useState<Point | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
     getHospitals()
-      .then((h) => {
-        setHospitals(h);
-        setHospitalId(h[0]?.id ?? "");
-      })
+      .then(setHospitals)
       .catch((e) => setNotice({ kind: "error", text: errorText(e) }));
     myCases().then(setRecords).catch(() => {});
   }, []);
 
   const hosp = hospitals.find((h) => h.id === hospitalId);
   const level = result.risk_level;
+  // The location never leaves the browser; only the chosen hospital is sent.
+  const near = useMemo(() => (point ? nearest(hospitals, point, 10) : null), [hospitals, point]);
+  const choices: (Hospital & { km?: number })[] = near ?? hospitals;
+
+  function pickPoint(p: Point) {
+    setPoint(p);
+    const closest = nearest(hospitals, p, 1)[0];
+    if (closest) setHospitalId(closest.id);
+  }
+
+  function locateMe() {
+    if (!navigator.geolocation) {
+      setNotice({ kind: "warn", text: "এই ব্রাউজারে লোকেশন পাওয়া যায় না। ম্যাপ থেকে অবস্থান বেছে নিন।" });
+      setShowMap(true);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setNotice(null);
+        pickPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      (err) => {
+        setLocating(false);
+        setShowMap(true);
+        setNotice({
+          kind: "warn",
+          text:
+            err.code === err.PERMISSION_DENIED
+              ? "লোকেশনের অনুমতি দেওয়া হয়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।"
+              : "লোকেশন পাওয়া যায়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
 
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -66,16 +105,45 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
 
   return (
     <Card title="নিকটস্থ স্বাস্থ্য কমপ্লেক্স, অ্যাম্বুলেন্স ও রেকর্ড পাঠানো">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <PrimaryButton onClick={locateMe} disabled={locating || hospitals.length === 0}>
+          {locating ? "লোকেশন খোঁজা হচ্ছে…" : "📍 আমার লোকেশন দিয়ে কাছের হাসপাতাল খুঁজুন"}
+        </PrimaryButton>
+        <SecondaryButton onClick={() => setShowMap((v) => !v)}>{showMap ? "ম্যাপ বন্ধ করুন" : "🗺️ ম্যাপ থেকে অবস্থান বেছে নিন"}</SecondaryButton>
+      </div>
+      {showMap && (
+        <MapPicker point={point} hospitals={choices} selectedId={hospitalId} onPick={pickPoint} onSelect={setHospitalId} />
+      )}
+
+      {near?.[0] && (
+        <p className="rounded-xl bg-green-50 px-4 py-3 text-green-900">
+          সবচেয়ে কাছের: <b>{near[0].name}</b> ({near[0].area}) — প্রায় {kmText(near[0].km)} দূরে (সোজা দূরত্ব, রাস্তায় বেশি হতে পারে)।
+        </p>
+      )}
+
       <label className="block">
-        <span className="mb-1 block text-sm font-medium">নিকটস্থ স্বাস্থ্য কমপ্লেক্স / হাসপাতাল নির্বাচন করুন</span>
+        <span className="mb-1 block text-sm font-medium">
+          {near ? "কাছের ১০টি সরকারি হাসপাতাল / স্বাস্থ্য কমপ্লেক্স" : "হাসপাতাল / স্বাস্থ্য কমপ্লেক্স নির্বাচন করুন"}
+        </span>
         <select value={hospitalId} onChange={(e) => setHospitalId(e.target.value)} className={inputClass}>
-          {hospitals.map((h) => (
+          <option value="">— বেছে নিন —</option>
+          {choices.map((h) => (
             <option key={h.id} value={h.id}>
-              {h.name} ({h.area})
+              {h.name} ({h.area}){h.km === undefined ? "" : ` — ${kmText(h.km)}`}
             </option>
           ))}
         </select>
       </label>
+      {hosp && (
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&destination=${hosp.lat},${hosp.lng}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-block text-sm font-semibold text-plum underline"
+        >
+          🧭 {hosp.name} — ম্যাপে পথ দেখুন
+        </a>
+      )}
 
       {level === "HIGH" ? (
         <div role="alert" className="space-y-2 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-900">

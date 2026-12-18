@@ -10,6 +10,7 @@ import csv
 import io
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
@@ -23,35 +24,17 @@ from modules.triage_engine import assess
 
 router = APIRouter(tags=["cases"])
 
-# Verified general emergency / ambulance numbers in Bangladesh; no made-up hospital numbers.
+# Government facilities with maternal care, from OpenStreetMap (scripts/build_hospitals.py).
+# Phone numbers are the verified national ones: there are no checked per-hospital numbers.
 NEARBY_HOSPITALS = [
     {
-        "id": "cumilla_sadar",
-        "name": "কুমিল্লা সদর হাসপাতাল (২৫০ শয্যা)",
-        "area": "সদর / কুমিল্লা",
-        "address": "কুমিল্লা শহর, চট্টগ্রাম বিভাগ",
+        **h,
+        "address": h["area"],
         "ambulance_label": "জাতীয় জরুরি অ্যাম্বুলেন্স ও সেবা (৯৯৯)",
         "ambulance_phone": "999",
         "health_emergency_phone": "16263",
-    },
-    {
-        "id": "comc_hospital",
-        "name": "কুমিল্লা মেডিকেল কলেজ হাসপাতাল (ComMC)",
-        "area": "কোটবাড়ি / সদর দক্ষিণ",
-        "address": "কোটবাড়ি রোড, কুমিল্লা",
-        "ambulance_label": "জাতীয় জরুরি অ্যাম্বুলেন্স ও সেবা (৯৯৯)",
-        "ambulance_phone": "999",
-        "health_emergency_phone": "16263",
-    },
-    {
-        "id": "uhc_general",
-        "name": "উপজেলা স্বাস্থ্য কমপ্লেক্স (নিকটস্থ)",
-        "area": "উপজেলা",
-        "address": "নিকটস্থ উপজেলা স্বাস্থ্য কমপ্লেক্স",
-        "ambulance_label": "জাতীয় জরুরি অ্যাম্বুলেন্স ও সেবা (৯৯৯)",
-        "ambulance_phone": "999",
-        "health_emergency_phone": "16263",
-    },
+    }
+    for h in json.loads((Path(__file__).resolve().parents[1] / "data" / "hospitals.json").read_text(encoding="utf-8"))
 ]
 _HOSPITALS = {h["id"]: h for h in NEARBY_HOSPITALS}
 

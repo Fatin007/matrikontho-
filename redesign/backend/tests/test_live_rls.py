@@ -64,7 +64,7 @@ def live():
 def high_case(live):
     api, mother, _, cases = live
     db, headers = mother()
-    r = api.post("/cases", headers=headers, json={"extraction": HIGH, "hospital_id": "comc_hospital", "risk_level": "Low Risk"})
+    r = api.post("/cases", headers=headers, json={"extraction": HIGH, "hospital_id": "osm_n2333164534", "risk_level": "Low Risk"})
     assert r.status_code == 201, r.text
     cases.append(r.json()["id"])
     return r.json(), db, headers

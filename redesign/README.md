@@ -17,13 +17,17 @@ Mothers register with a phone number and password. Health workers register with 
 | Database and login | Supabase Postgres and Auth, with Row Level Security | Supabase |
 | Speech-to-text | Groq Whisper, then ElevenLabs Scribe, then Gemini | external APIs |
 | Symptom extraction | Gemini (it also listens to the recording), then Groq, then keyword rules | external APIs |
+| Map and hospital list | Leaflet with OpenStreetMap tiles; 331 government facilities from OpenStreetMap | OpenStreetMap |
 
 1. The mother records her voice in the browser. The backend turns it into text.
 2. The backend extracts symptoms. If every AI service is down, keyword rules still work.
 3. She confirms or corrects the symptoms and answers follow-up questions.
 4. The backend applies the rules and returns the risk level and advice. It recomputes the risk every time it saves a case, so the browser cannot change it.
-5. She sends the case. The backend routes it to an approved health worker: one at her chosen hospital, otherwise in her area, otherwise any.
-6. The health worker records BP, sends the case to a doctor, or writes a phone follow-up note. The mother sees the new status.
+5. She finds the nearest government hospital: from her phone's location, or by tapping her place on the map. The location stays in the browser; only the chosen hospital is sent.
+6. She sends the case. The backend routes it to an approved health worker: one at her chosen hospital, otherwise in her area, otherwise any.
+7. The health worker records BP, sends the case to a doctor, or writes a phone follow-up note. The mother sees the new status.
+
+The hospital list (`backend/data/hospitals.json`) has upazila health complexes, district and general hospitals, government medical college hospitals and Mother and Child Welfare Centres, with coordinates from OpenStreetMap (© OpenStreetMap contributors, ODbL), December 2026. `backend/scripts/build_hospitals.py` rebuilds it. OpenStreetMap does not have every upazila health complex, and a point can be off: check a hospital before relying on it. Distances are straight-line, not by road.
 
 The browser signs in with Supabase directly but never reads or writes tables itself: every data call goes through the API, which runs it as the signed-in user so the database's access rules apply.
 

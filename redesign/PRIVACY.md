@@ -6,6 +6,7 @@ This is a hackathon prototype. Use made-up patient details only.
 
 - **Voice recordings** go to the API and on to the speech-to-text and AI services (Groq, ElevenLabs, Google Gemini). The API keeps them in memory for the request and does not save them. Each provider's own data terms apply.
 - **Typed or transcribed text** goes to the same AI services for symptom extraction.
+- **Her location** (from the phone or tapped on the map) stays in the browser. It is used to sort hospitals by distance and is not sent to the API or saved. The map images come from OpenStreetMap's tile servers, which see her IP address and the area she is looking at. "ম্যাপে পথ দেখুন" opens Google Maps with the hospital's location only.
 
 ## What is stored
 

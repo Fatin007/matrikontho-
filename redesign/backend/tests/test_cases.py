@@ -77,7 +77,7 @@ def test_mother_cannot_use_worker_endpoints(as_role):
 
 
 def test_worker_cannot_create_a_mother_case(as_role):
-    r = as_role("health_worker").post("/cases", json={"extraction": {}, "hospital_id": "cumilla_sadar"})
+    r = as_role("health_worker").post("/cases", json={"extraction": {}, "hospital_id": "osm_n2333164534"})
     assert r.status_code == 403
 
 
@@ -89,3 +89,11 @@ def test_unknown_hospital_is_rejected(as_role):
 def test_bp_out_of_range_is_rejected(as_role):
     r = as_role("health_worker").patch("/cases/1/bp", json={"systolic": 500, "diastolic": 100})
     assert r.status_code == 422
+
+
+def test_hospital_list_is_usable():
+    ids = [h["id"] for h in cases.NEARBY_HOSPITALS]
+    assert len(ids) > 300 and len(set(ids)) == len(ids)
+    for h in cases.NEARBY_HOSPITALS:
+        assert h["name"] and h["area"] and h["ambulance_phone"] == "999"
+        assert 20.5 < h["lat"] < 26.7 and 88.0 < h["lng"] < 92.7, h  # inside Bangladesh
