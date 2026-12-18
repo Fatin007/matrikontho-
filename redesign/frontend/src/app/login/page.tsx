@@ -1,0 +1,205 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { Brand } from "@/components/Brand";
+import { Field } from "@/components/Field";
+import { api, type Profile } from "@/lib/api";
+import { loginEmail, type Role } from "@/lib/loginEmail";
+import { supabase } from "@/lib/supabase";
+
+const WRONG_LOGIN = "নম্বর/ইউজারনেম বা পাসওয়ার্ড ঠিক নয়।";
+const TOO_MANY = "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+
+type Mode = "login" | "register";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [role, setRole] = useState<Role>("mother");
+  const [mode, setMode] = useState<Mode>("login");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function signIn(loginId: string, password: string) {
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: loginEmail(role, loginId),
+      password,
+    });
+    if (authError) throw new Error(authError.status === 429 ? TOO_MANY : WRONG_LOGIN);
+    try {
+      const me = await api<Profile>("/me");
+      if (me.role !== role) throw new Error(WRONG_LOGIN);
+    } catch (e) {
+      await supabase.auth.signOut(); // e.g. a health worker still waiting for approval
+      throw e;
+    }
+    router.replace("/home");
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    setError("");
+    setNotice("");
+
+    if (mode === "register" && f.password !== f.confirm) {
+      setError("দুটি পাসওয়ার্ড এক হয়নি।");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === "login") {
+        await signIn(f.login_id, f.password);
+      } else if (role === "mother") {
+        const { login_id } = await api<{ login_id: string }>("/auth/register/mother", {
+          method: "POST",
+          body: JSON.stringify({ full_name: f.full_name, phone: f.phone, password: f.password }),
+        });
+        await signIn(login_id, f.password);
+      } else {
+        const body = {
+          full_name: f.full_name,
+          username: f.username,
+          designation: f.designation,
+          health_complex: f.health_complex,
+          assigned_area: f.assigned_area,
+          phone: f.phone,
+          password: f.password,
+        };
+        await api("/auth/register/health-worker", { method: "POST", body: JSON.stringify(body) });
+        setMode("login");
+        setNotice("অ্যাকাউন্ট তৈরি হয়েছে। অ্যাডমিন অনুমোদন দিলে এখান থেকে লগইন করুন।");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : WRONG_LOGIN);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isMother = role === "mother";
+
+  return (
+    <main className="mx-auto w-full max-w-md px-4 py-10">
+      <Brand tagline="Smart Maternal Healthcare & Emergency Response" />
+      <h1 className="mt-8 text-xl font-semibold">লগইন / রেজিস্ট্রেশন</h1>
+      <p className="mt-1 text-sm text-muted">মা অথবা স্বাস্থ্যকর্মী হিসেবে লগইন বা নতুন অ্যাকাউন্ট খুলুন।</p>
+
+      <div role="radiogroup" aria-label="ভূমিকা" className="mt-5 grid grid-cols-2 gap-2">
+        {(
+          [
+            ["mother", "মা"],
+            ["health_worker", "স্বাস্থ্যকর্মী"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={role === value}
+            onClick={() => {
+              setRole(value);
+              setError("");
+              setNotice("");
+            }}
+            className={`rounded-lg border px-3 py-3 font-semibold ${
+              role === value ? "border-plum bg-plum text-white" : "border-line bg-white text-plum-dark"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tablist" className="mt-6 flex gap-4 border-b border-line">
+        {(
+          [
+            ["login", "লগইন"],
+            ["register", "নতুন অ্যাকাউন্ট"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={mode === value}
+            onClick={() => {
+              setMode(value);
+              setError("");
+            }}
+            className={`-mb-px border-b-2 px-1 pb-2 font-semibold ${
+              mode === value ? "border-plum text-plum" : "border-transparent text-muted"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* key: a fresh, empty form whenever role or mode changes */}
+      <form key={`${role}-${mode}`} onSubmit={onSubmit} className="mt-5 space-y-4">
+        {mode === "login" && !isMother && (
+          <p className="rounded-lg bg-chip px-3 py-2 text-sm">
+            ডেমো স্বাস্থ্যকর্মী: ইউজারনেম <b>demo</b>, পাসওয়ার্ড <b>demo1234</b>
+          </p>
+        )}
+
+        {mode === "login" ? (
+          <Field
+            label={isMother ? "মোবাইল নম্বর" : "ইউজারনেম"}
+            name="login_id"
+            placeholder={isMother ? "01712345678" : "demo"}
+            inputMode={isMother ? "tel" : "text"}
+            autoComplete="username"
+            required
+          />
+        ) : (
+          <>
+            <Field label="পূর্ণ নাম" name="full_name" placeholder={isMother ? "যেমন: তানিয়া আক্তার" : "যেমন: নুসরাত জাহান"} required />
+            {!isMother && (
+              <>
+                <Field label="ইউজারনেম" name="username" placeholder="যেমন: nusrat_hw" autoComplete="username" required />
+                <Field label="পদবি" name="designation" placeholder="যেমন: সিনিয়র স্টাফ নার্স / FWV" />
+                <Field label="হাসপাতাল / স্বাস্থ্য কমপ্লেক্স" name="health_complex" placeholder="যেমন: কুমিল্লা সদর হাসপাতাল" required />
+                <Field label="নির্ধারিত এলাকা" name="assigned_area" placeholder="যেমন: সদর দক্ষিণ" />
+              </>
+            )}
+            <Field label="মোবাইল নম্বর" name="phone" placeholder="01712345678" inputMode="tel" autoComplete={isMother ? "username" : "tel"} required />
+          </>
+        )}
+
+        <Field
+          label={mode === "register" ? "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" : "পাসওয়ার্ড"}
+          name="password"
+          type="password"
+          autoComplete={mode === "register" ? "new-password" : "current-password"}
+          required
+        />
+        {mode === "register" && (
+          <Field label="পাসওয়ার্ড পুনরায় লিখুন" name="confirm" type="password" autoComplete="new-password" required />
+        )}
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+            {notice}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full rounded-lg bg-plum px-4 py-3 font-semibold text-white disabled:opacity-60"
+        >
+          {busy ? "অপেক্ষা করুন…" : mode === "login" ? "লগইন করুন" : "অ্যাকাউন্ট তৈরি করুন"}
+        </button>
+      </form>
+    </main>
+  );
+}

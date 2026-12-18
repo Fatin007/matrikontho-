@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Plum theme, same colours as the Streamlit app (assets/theme.css). */
+@theme inline {
+  --color-plum: #9b3a6b;
+  --color-plum-dark: #5b1a42;
+  --color-ink: #3b1f2b;
+  --color-blush: #ffd7e6;
+  --color-chip: #ffe1ea;
+  --color-line: #f1dde4;
+  --color-muted: #8a6675;
+  --color-cream: #fff8f6;
+  --font-sans: var(--font-bangla), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+/* Slow "breathing" rings behind the big mic (assets/theme.css mkBreath). */
+@keyframes mk-breath {
+  0%, 100% { transform: scale(0.94); opacity: 0.7; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+.mk-breath { animation: mk-breath 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mk-breath, .animate-ping, .animate-pulse { animation: none; }
+}
