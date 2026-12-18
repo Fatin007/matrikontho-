@@ -4,7 +4,7 @@ A pregnant woman describes her symptoms by voice, in her own Bangla dialect. Mat
 
 It is a screening aid, not a diagnosis. The risk level comes from fixed rules in `backend/data/clinical_rules.json`, not from the AI. See [CLINICAL_SAFETY.md](../CLINICAL_SAFETY.md).
 
-**Live site:** _add the Vercel URL_ · **API:** _add the Railway URL_
+**Live site:** https://matrikontho.vercel.app · **API:** https://api-production-8d6ffda5.up.railway.app
 
 **Demo health worker:** username `demo`, password `demo1234`. Mothers register with a phone number and password; use made-up details only.
 
