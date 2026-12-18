@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Brand } from "@/components/Brand";
+import { Baby, FirstAidKit, ShieldCheck, SignIn, UserPlus } from "@phosphor-icons/react";
 import { Field } from "@/components/Field";
+import { NoticeBox, PrimaryButton } from "@/components/ui";
 import { api, type Profile } from "@/lib/api";
 import { loginEmail, usesPhone, type Role } from "@/lib/loginEmail";
 import { supabase } from "@/lib/supabase";
@@ -84,17 +86,18 @@ export default function LoginPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10">
       <Brand tagline="Smart Maternal Healthcare & Emergency Response" />
-      <h1 className="mt-8 text-xl font-semibold">লগইন / রেজিস্ট্রেশন</h1>
+      <div className="mk-rise mt-8 rounded-3xl border border-line bg-white/95 p-6 shadow-[0_12px_40px_-20px_rgba(91,26,66,0.35)]">
+      <h1 className="text-xl font-semibold text-plum-dark">লগইন / রেজিস্ট্রেশন</h1>
       <p className="mt-1 text-sm text-muted">মা অথবা স্বাস্থ্যকর্মী হিসেবে লগইন বা নতুন অ্যাকাউন্ট খুলুন।</p>
 
       <div role="radiogroup" aria-label="ভূমিকা" className="mt-5 grid grid-cols-3 gap-2">
         {(
           [
-            ["mother", "মা"],
-            ["health_worker", "স্বাস্থ্যকর্মী"],
-            ["admin", "অ্যাডমিন"],
+            ["mother", "মা", Baby],
+            ["health_worker", "স্বাস্থ্যকর্মী", FirstAidKit],
+            ["admin", "অ্যাডমিন", ShieldCheck],
           ] as const
-        ).map(([value, label]) => (
+        ).map(([value, label, RoleIcon]) => (
           <button
             key={value}
             type="button"
@@ -106,10 +109,13 @@ export default function LoginPage() {
               setError("");
               setNotice("");
             }}
-            className={`rounded-lg border px-3 py-3 font-semibold ${
-              role === value ? "border-plum bg-plum text-white" : "border-line bg-white text-plum-dark"
+            className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-sm font-semibold transition active:scale-[0.97] ${
+              role === value
+                ? "border-plum bg-plum text-white shadow-[0_8px_20px_-10px_rgba(155,58,107,0.9)]"
+                : "border-line bg-white text-plum-dark hover:border-plum/60 hover:bg-cream"
             }`}
           >
+            <RoleIcon size={28} weight={role === value ? "fill" : "duotone"} aria-hidden />
             {label}
           </button>
         ))}
@@ -131,7 +137,7 @@ export default function LoginPage() {
               setMode(value);
               setError("");
             }}
-            className={`-mb-px border-b-2 px-1 pb-2 font-semibold ${
+            className={`-mb-px min-h-11 border-b-2 px-1 pb-2 font-semibold transition ${
               mode === value ? "border-plum text-plum" : "border-transparent text-muted"
             }`}
           >
@@ -177,25 +183,14 @@ export default function LoginPage() {
           <Field label="পাসওয়ার্ড পুনরায় লিখুন" name="confirm" type="password" autoComplete="new-password" required />
         )}
 
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
-            {notice}
-          </p>
-        )}
+        <NoticeBox notice={error ? { kind: "error", text: error } : null} />
+        <NoticeBox notice={notice ? { kind: "ok", text: notice } : null} />
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-plum px-4 py-3 font-semibold text-white disabled:opacity-60"
-        >
+        <PrimaryButton type="submit" loading={busy} icon={mode === "login" ? SignIn : UserPlus}>
           {busy ? "অপেক্ষা করুন…" : mode === "login" ? "লগইন করুন" : "অ্যাকাউন্ট তৈরি করুন"}
-        </button>
+        </PrimaryButton>
       </form>
+      </div>
     </main>
   );
 }

@@ -2,7 +2,26 @@
 
 /* eslint-disable @next/next/no-img-element -- small static SVG */
 import { useRef, useState } from "react";
-import { Card, NoticeBox, PrimaryButton, SecondaryButton, type Notice } from "@/components/ui";
+import {
+  ArrowCounterClockwise,
+  ChartLineUp,
+  ChatCircleDots,
+  Check,
+  CheckCircle,
+  ClipboardText,
+  Microphone,
+  PaperPlaneTilt,
+  PencilSimple,
+  ShieldCheck,
+  SkipForward,
+  Stethoscope,
+  Stop,
+  UploadSimple,
+  UserSound,
+  Wrench,
+} from "@phosphor-icons/react";
+import { RiskIcon } from "@/components/Risk";
+import { Card, inputClass, NoticeBox, PrimaryButton, SecondaryButton, Spinner, type Notice } from "@/components/ui";
 import type { Profile } from "@/lib/api";
 import {
   answerFollowUp,
@@ -248,7 +267,7 @@ export function Screening({ profile }: { profile: Profile }) {
                 mic.recording ? "bg-white text-red-600" : "bg-blush text-plum-dark hover:scale-105"
               }`}
             >
-              {mic.recording ? <StopIcon /> : <MicIcon />}
+              {mic.recording ? <Stop size={40} weight="fill" aria-hidden /> : <Microphone size={52} weight="fill" aria-hidden />}
             </button>
           </div>
           <p className="mt-6 text-xl font-semibold" aria-live="polite">
@@ -271,8 +290,9 @@ export function Screening({ profile }: { profile: Profile }) {
             type="button"
             onClick={() => fileInput.current?.click()}
             disabled={!!busy || mic.recording}
-            className="mt-3 text-sm underline underline-offset-4 opacity-90 disabled:opacity-50"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm underline underline-offset-4 opacity-90 transition hover:bg-white/10 disabled:opacity-50"
           >
+            <UploadSimple size={18} weight="bold" aria-hidden />
             অথবা অডিও ফাইল আপলোড করুন
           </button>
           <input
@@ -304,31 +324,34 @@ export function Screening({ profile }: { profile: Profile }) {
             <li
               key={label}
               aria-current={step === i + 1 ? "step" : undefined}
-              className={`flex-1 rounded-full px-3 py-2 text-center text-sm font-semibold ${
-                step > i + 1 ? "bg-blush text-plum-dark" : step === i + 1 ? "bg-plum text-white" : "bg-white text-muted"
+              className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-xs font-semibold transition sm:gap-1.5 sm:px-3 sm:text-sm ${
+                step > i + 1 ? "bg-blush text-plum-dark" : step === i + 1 ? "bg-plum text-white shadow" : "border border-line bg-white text-muted"
               }`}
             >
-              {i + 1}. {label}
+              {step > i + 1 ? <CheckCircle size={18} weight="fill" aria-hidden /> : <span aria-hidden>{i + 1}.</span>}
+              {label}
             </li>
           ))}
         </ol>
 
-        <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-muted">
+        <p className="flex items-start gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm text-muted">
+          <ShieldCheck size={20} weight="duotone" className="mt-0.5 shrink-0 text-plum" aria-hidden />
           এটি পরীক্ষামূলক স্ক্রিনিং সহায়ক—রোগ নির্ণয় বা চিকিৎসার বিকল্প নয়। জরুরি সমস্যা হলে AI-এর উত্তরের অপেক্ষা না করে
           হাসপাতালে যান।
         </p>
 
         {busy && (
-          <p role="status" className="flex items-center gap-2 rounded-xl bg-chip px-4 py-3 text-plum-dark">
-            <span className="size-4 animate-spin rounded-full border-2 border-plum border-t-transparent" />
+          <p role="status" className="mk-rise flex items-center gap-3 rounded-xl border border-blush bg-chip px-4 py-3 font-medium text-plum-dark">
+            <Spinner className="size-6 text-plum" />
             {busy}
           </p>
         )}
         <NoticeBox notice={notice} />
 
         <details key={step === 1 ? "open" : "closed"} open={step === 1} className="group rounded-2xl border border-line bg-white p-5 shadow-sm">
-          <summary className="cursor-pointer text-lg font-semibold">
-            {step === 1 ? "১. রোগীর তথ্য ও বক্তব্য" : "✍️ রোগীর তথ্য ও বক্তব্য দেখুন / সম্পাদনা করুন"}
+          <summary className="flex items-center gap-2 text-lg font-semibold text-plum-dark">
+            {step === 1 ? <ClipboardText size={24} weight="duotone" aria-hidden /> : <PencilSimple size={24} weight="duotone" aria-hidden />}
+            {step === 1 ? "১. রোগীর তথ্য ও বক্তব্য" : "রোগীর তথ্য ও বক্তব্য দেখুন / সম্পাদনা করুন"}
           </summary>
           <div className="mt-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -355,7 +378,7 @@ export function Screening({ profile }: { profile: Profile }) {
               />
             </div>
             <label className="block">
-              <span className="mb-1 block text-sm font-medium">✍️ বক্তব্যের লেখা — যাচাই করুন এবং প্রয়োজনে সংশোধন করুন</span>
+              <span className="mb-1 block text-sm font-medium">বক্তব্যের লেখা — যাচাই করুন এবং প্রয়োজনে সংশোধন করুন</span>
               <textarea
                 rows={4}
                 maxLength={4000}
@@ -365,20 +388,26 @@ export function Screening({ profile }: { profile: Profile }) {
                 className="w-full rounded-lg border border-line px-3 py-2.5 outline-none focus:border-plum focus:ring-2 focus:ring-blush"
               />
             </label>
-            <PrimaryButton onClick={analyze} disabled={!!busy || mic.recording}>
+            <PrimaryButton onClick={analyze} disabled={!!busy || mic.recording} icon={ChartLineUp}>
               লেখা বিশ্লেষণ করুন
             </PrimaryButton>
           </div>
         </details>
 
         {ext && (
-          <Card title="২. শনাক্ত লক্ষণ নিশ্চিত করুন">
+          <Card title="২. শনাক্ত লক্ষণ নিশ্চিত করুন" icon={Stethoscope}>
             <MethodNotice method={ext.extraction_method} />
             {(ext.heard || ext.transcript) && (
-              <p className="rounded-lg bg-cream px-3 py-2">🗣️ আপনি যা বলেছেন: {ext.heard || ext.transcript}</p>
+              <p className="flex items-start gap-2 rounded-xl bg-cream px-3 py-2">
+                <UserSound size={20} weight="duotone" className="mt-0.5 shrink-0 text-plum" aria-hidden />
+                <span>আপনি যা বলেছেন: {ext.heard || ext.transcript}</span>
+              </p>
             )}
             {ext.standard_bangla && (
-              <p className="rounded-lg bg-green-50 px-3 py-2 text-green-900">✅ আমরা যা বুঝেছি (প্রমিত বাংলায়): {ext.standard_bangla}</p>
+              <p className="flex items-start gap-2 rounded-xl bg-green-50 px-3 py-2 text-green-900">
+                <CheckCircle size={20} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
+                <span>আমরা যা বুঝেছি (প্রমিত বাংলায়): {ext.standard_bangla}</span>
+              </p>
             )}
 
             <div>
@@ -393,11 +422,11 @@ export function Screening({ profile }: { profile: Profile }) {
                       aria-pressed={on}
                       disabled={!!busy}
                       onClick={() => toggleChip(key)}
-                      className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition ${
-                        on ? "border-plum bg-plum text-white" : "border-line bg-white text-ink hover:border-plum"
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition active:scale-[0.97] ${
+                        on ? "border-plum bg-plum text-white shadow-sm" : "border-line bg-white text-ink hover:border-plum hover:bg-cream"
                       }`}
                     >
-                      {on ? "✓ " : ""}
+                      {on && <Check size={16} weight="bold" aria-hidden />}
                       {SYMPTOM_LABELS[key]}
                     </button>
                   );
@@ -410,18 +439,24 @@ export function Screening({ profile }: { profile: Profile }) {
               )}
               <p className="mt-1 text-sm text-muted">AI ভুল বুঝতে পারে। চিপ বাছাই না থাকা মানে লক্ষণটি নেই—এমন নয়।</p>
               {!!ext.keyword_overrides?.length && (
-                <p className="mt-1 text-sm text-muted">
-                  🛡️ নিরাপত্তার জন্য যোগ করা হয়েছে (কথায় এই শব্দ পাওয়া গেছে):{" "}
+                <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
+                  <ShieldCheck size={18} weight="duotone" className="mt-0.5 shrink-0 text-plum" aria-hidden />
+                  <span>
+                  নিরাপত্তার জন্য যোগ করা হয়েছে (কথায় এই শব্দ পাওয়া গেছে):{" "}
                   {ext.keyword_overrides.filter((k) => k in SYMPTOM_LABELS).map((k) => SYMPTOM_LABELS[k as SymptomKey]).join(", ")}
                   । ভুল হলে চিপ থেকে বাদ দিন।
+                  </span>
                 </p>
               )}
               <ExtraDetails ext={ext} />
             </div>
 
             {followUp && (
-              <div className="rounded-xl border border-blush bg-chip/50 p-4">
-                <div className="text-sm font-semibold text-plum-dark">💬 আরেকটি প্রশ্ন</div>
+              <div className="mk-rise rounded-xl border border-blush bg-chip/50 p-4">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-plum-dark">
+                  <ChatCircleDots size={20} weight="duotone" aria-hidden />
+                  আরেকটি প্রশ্ন
+                </div>
                 <p className="mt-1 text-lg">{followUp.question}</p>
                 {followUp.yes_no ? (
                   <>
@@ -447,7 +482,7 @@ export function Screening({ profile }: { profile: Profile }) {
                         maxLength={1000}
                         onChange={(e) => setAnswer(e.target.value)}
                         placeholder="যেমন: দুই দিন ধরে, সাথে শ্বাসকষ্টও আছে"
-                        className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2.5 outline-none focus:border-plum focus:ring-2 focus:ring-blush"
+                        className={`${inputClass} min-w-0 flex-1`}
                       />
                       <button
                         type="button"
@@ -459,15 +494,15 @@ export function Screening({ profile }: { profile: Profile }) {
                           answerMic.recording ? "animate-pulse bg-red-600 text-white" : "bg-plum text-white"
                         }`}
                       >
-                        {answerMic.recording ? <StopIcon small /> : <MicIcon small />}
+                        {answerMic.recording ? <Stop size={18} weight="fill" aria-hidden /> : <Microphone size={22} weight="fill" aria-hidden />}
                       </button>
                     </div>
                     {answerMic.error && <p className="mt-2 text-sm text-red-700">{answerMic.error}</p>}
                     <div className="mt-3 grid grid-cols-[2fr_1fr] gap-2">
-                      <SecondaryButton onClick={sendAnswer} disabled={!!busy || answerMic.recording}>
+                      <SecondaryButton onClick={sendAnswer} disabled={!!busy || answerMic.recording} icon={PaperPlaneTilt}>
                         উত্তর পাঠান
                       </SecondaryButton>
-                      <SecondaryButton onClick={() => answerYesNo(null)} disabled={!!busy}>
+                      <SecondaryButton onClick={() => answerYesNo(null)} disabled={!!busy} icon={SkipForward}>
                         এড়িয়ে যান
                       </SecondaryButton>
                     </div>
@@ -477,27 +512,31 @@ export function Screening({ profile }: { profile: Profile }) {
               </div>
             )}
 
-            <PrimaryButton onClick={runAssessment} disabled={!!busy}>
+            <PrimaryButton onClick={runAssessment} disabled={!!busy} icon={Stethoscope}>
               ঝুঁকি মূল্যায়ন করুন
             </PrimaryButton>
           </Card>
         )}
 
         {ext && result && (
-          <Card title="৩. মূল্যায়নের ফলাফল">
+          <Card title="৩. মূল্যায়নের ফলাফল" icon={ChartLineUp}>
             <ResultCard ext={ext} result={result.result} advice={result.advice} />
           </Card>
         )}
         {ext && result && (
           <>
             <Dispatch profile={profile} info={info} ext={ext} result={result.result} transcript={caseText} point={point} onPoint={setPoint} />
-            <SecondaryButton onClick={startOver}>নতুন মূল্যায়ন শুরু করুন</SecondaryButton>
+            <SecondaryButton onClick={startOver} icon={ArrowCounterClockwise}>
+              নতুন মূল্যায়ন শুরু করুন
+            </SecondaryButton>
           </>
         )}
         {process.env.NODE_ENV === "development" && (
           // Dev only: Next.js drops this branch from the production build.
           <details className="rounded-2xl border border-dashed border-line bg-white p-4 text-sm">
-            <summary className="cursor-pointer font-semibold text-muted">🛠 Debug (শুধু development)</summary>
+            <summary className="flex items-center gap-1.5 font-semibold text-muted">
+              <Wrench size={18} aria-hidden /> Debug (শুধু development)
+            </summary>
             <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap text-xs">
               {JSON.stringify(
                 { asr_engine: asr?.engine ?? null, asr_text: asr?.text ?? null, asked, followUp, extraction: ext, result: result?.result },
@@ -519,17 +558,18 @@ function ResultCard({ ext, result, advice }: { ext: Extraction; result: RiskResu
   return (
     <>
       <details open className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-semibold">ফলাফলের ভিত্তি: আপনি যা বলেছেন → আমরা যা বুঝেছি</summary>
+        <summary className="font-semibold">ফলাফলের ভিত্তি: আপনি যা বলেছেন → আমরা যা বুঝেছি</summary>
         <div className="mt-2 space-y-1">
-          {heard && <p><b>🗣️ আপনি বলেছেন:</b> {heard}</p>}
-          {ext.standard_bangla && <p><b>✅ প্রমিত বাংলায় বুঝেছি:</b> {ext.standard_bangla}</p>}
-          <p><b>🩺 মূল্যায়নে ধরা লক্ষণ:</b> {used.length ? used.join(", ") : "কোনো সতর্কতামূলক লক্ষণ বাছা হয়নি"}</p>
+          {heard && <p><b>আপনি বলেছেন:</b> {heard}</p>}
+          {ext.standard_bangla && <p><b>প্রমিত বাংলায় বুঝেছি:</b> {ext.standard_bangla}</p>}
+          <p><b>মূল্যায়নে ধরা লক্ষণ:</b> {used.length ? used.join(", ") : "কোনো সতর্কতামূলক লক্ষণ বাছা হয়নি"}</p>
         </div>
       </details>
 
-      <div className={`rounded-2xl border-2 p-5 ${style.card}`} role="status">
-        <div className="text-2xl font-bold">
-          {style.icon} {style.label}
+      <div className={`mk-rise rounded-2xl border-2 p-5 ${style.card}`} role="status">
+        <div className="flex items-center gap-2 text-2xl font-bold">
+          <RiskIcon level={result.risk_level} size={32} />
+          {style.label}
         </div>
         <div className="mt-1 text-lg font-semibold">{style.action}</div>
         {!!result.reasons?.length && (
@@ -551,7 +591,7 @@ function ResultCard({ ext, result, advice }: { ext: Extraction; result: RiskResu
       </div>
       <p className="text-sm text-muted">{DISCLAIMER}</p>
       {!result.assessment_reliable && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">প্রাপ্ত তথ্যের ভিত্তিতে নির্ভরযোগ্য ঝুঁকি মূল্যায়ন করা সম্ভব হয়নি।</p>
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">প্রাপ্ত তথ্যের ভিত্তিতে নির্ভরযোগ্য ঝুঁকি মূল্যায়ন করা সম্ভব হয়নি।</p>
       )}
       {!!advice.length && (
         <div>
@@ -586,26 +626,4 @@ function ExtraDetails({ ext }: { ext: Extraction }) {
     ext.severity ? `তীব্রতা: ${ext.severity}` : "",
   ].filter(Boolean);
   return details.length ? <p className="mt-1 text-sm text-muted">{details.join(" · ")}</p> : null;
-}
-
-
-
-
-function MicIcon({ small }: { small?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" className={small ? "size-5" : "size-12"} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" fillOpacity=".18" />
-      <path d="M5 11.5a7 7 0 0 0 14 0" />
-      <path d="M12 18.5V22" />
-      <path d="M8.5 22h7" />
-    </svg>
-  );
-}
-
-function StopIcon({ small }: { small?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" className={small ? "size-4" : "size-10"} fill="currentColor" aria-hidden="true">
-      <rect x="6" y="6" width="12" height="12" rx="2" />
-    </svg>
-  );
 }

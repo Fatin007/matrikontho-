@@ -1,10 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  Ambulance,
+  CheckCircle,
+  ChatText,
+  DeviceMobile,
+  FloppyDisk,
+  Hospital as HospitalIcon,
+  MapPin,
+  MapTrifold,
+  NavigationArrow,
+  PaperPlaneTilt,
+  Phone,
+  Siren,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import { CaseRiskBadge } from "@/components/Risk";
 import { Card, errorText, NoticeBox, PrimaryButton, SecondaryButton, TextInput, inputClass, type Notice } from "@/components/ui";
 import type { Profile } from "@/lib/api";
 import {
-  CASE_BADGE,
   createCase,
   FACILITIES,
   getHospitals,
@@ -80,13 +95,16 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
   }
 
   return (
-    <Card title="নিকটস্থ স্বাস্থ্য কমপ্লেক্স, অ্যাম্বুলেন্স ও রেকর্ড পাঠানো">
+    <Card title="নিকটস্থ স্বাস্থ্য কমপ্লেক্স, অ্যাম্বুলেন্স ও রেকর্ড পাঠানো" icon={HospitalIcon}>
       {!point && (
-        <p className="rounded-xl bg-cream px-4 py-3 text-sm">
-          উপরে &quot;ঠিকানা&quot; অংশে &quot;📍 আমার লোকেশন নিন&quot; চাপলে বা ম্যাপে অবস্থান দিলে কাছের হাসপাতাল এখানে দেখাবে।
+        <p className="flex items-start gap-2 rounded-xl bg-cream px-4 py-3 text-sm">
+          <MapPin size={20} weight="duotone" className="mt-0.5 shrink-0 text-plum" aria-hidden />
+          উপরে &quot;ঠিকানা&quot; অংশে &quot;আমার লোকেশন নিন&quot; চাপলে বা ম্যাপে অবস্থান দিলে কাছের হাসপাতাল এখানে দেখাবে।
         </p>
       )}
-      <SecondaryButton onClick={() => setShowMap((v) => !v)}>{showMap ? "ম্যাপ বন্ধ করুন" : "🗺️ ম্যাপে হাসপাতাল দেখুন"}</SecondaryButton>
+      <SecondaryButton onClick={() => setShowMap((v) => !v)} icon={MapTrifold}>
+        {showMap ? "ম্যাপ বন্ধ করুন" : "ম্যাপে হাসপাতাল দেখুন"}
+      </SecondaryButton>
       {showMap && (
         <MapPicker
           point={point}
@@ -101,8 +119,11 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
       )}
 
       {near?.[0] && (
-        <p className="rounded-xl bg-green-50 px-4 py-3 text-green-900">
+        <p className="mk-rise flex items-start gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-900">
+          <NavigationArrow size={22} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
+          <span>
           সবচেয়ে কাছের: <b>{near[0].name}</b> ({near[0].area}) — প্রায় {kmText(near[0].km)} দূরে (সোজা দূরত্ব, রাস্তায় বেশি হতে পারে)।
+          </span>
         </p>
       )}
 
@@ -124,26 +145,37 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
           href={`https://www.google.com/maps/dir/?api=1&destination=${hosp.lat},${hosp.lng}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-block text-sm font-semibold text-plum underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-plum underline underline-offset-4"
         >
-          🧭 {hosp.name} — ম্যাপে পথ দেখুন
+          <NavigationArrow size={18} weight="fill" aria-hidden />
+          {hosp.name} — ম্যাপে পথ দেখুন
         </a>
       )}
 
       {level === "HIGH" ? (
         <div role="alert" className="space-y-2 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-900">
-          <p className="font-semibold">জরুরি সতর্কতা: উচ্চ ঝুঁকি শনাক্ত হয়েছে। দেরি না করে নিকটস্থ স্বাস্থ্য কমপ্লেক্স/হাসপাতালে যান।</p>
+          <p className="flex items-start gap-2 font-semibold">
+            <Siren size={24} weight="fill" className="shrink-0 text-red-600 motion-safe:animate-pulse" aria-hidden />
+            জরুরি সতর্কতা: উচ্চ ঝুঁকি শনাক্ত হয়েছে। দেরি না করে নিকটস্থ স্বাস্থ্য কমপ্লেক্স/হাসপাতালে যান।</p>
           {hosp && (
             <>
               <p>
                 <b>নির্বাচিত কেন্দ্র:</b> {hosp.name} — {hosp.address}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                <a href={`tel:${hosp.ambulance_phone}`} className="rounded-xl bg-red-600 px-4 py-3 text-center font-bold text-white">
-                  📞 অ্যাম্বুলেন্স {hosp.ambulance_phone}
+                <a
+                  href={`tel:${hosp.ambulance_phone}`}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 font-bold text-white shadow-[0_8px_20px_-10px_rgba(220,38,38,0.9)] transition hover:bg-red-700 active:scale-[0.98]"
+                >
+                  <Ambulance size={24} weight="fill" aria-hidden />
+                  অ্যাম্বুলেন্স {hosp.ambulance_phone}
                 </a>
-                <a href={`tel:${hosp.health_emergency_phone}`} className="rounded-xl border-2 border-red-600 bg-white px-4 py-3 text-center font-bold text-red-700">
-                  📞 স্বাস্থ্য বাতায়ন {hosp.health_emergency_phone}
+                <a
+                  href={`tel:${hosp.health_emergency_phone}`}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-red-600 bg-white px-4 py-3 font-bold text-red-700 transition hover:bg-red-50 active:scale-[0.98]"
+                >
+                  <Phone size={22} weight="fill" aria-hidden />
+                  স্বাস্থ্য বাতায়ন {hosp.health_emergency_phone}
                 </a>
               </div>
               <p className="text-sm">{hosp.ambulance_label}</p>
@@ -151,17 +183,22 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
           )}
         </div>
       ) : level === "LOW" ? (
-        <p className="rounded-xl bg-green-50 px-4 py-3 text-green-800">
+        <p className="flex items-start gap-2 rounded-xl bg-green-50 px-4 py-3 text-green-800">
+          <CheckCircle size={22} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
           নিম্ন ঝুঁকি: সাধারণ যত্ন ও লক্ষণ পর্যবেক্ষণ করুন; সমস্যা বাড়লে রেকর্ড পাঠান।
         </p>
       ) : (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+        <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+          <WarningCircle size={22} weight="duotone" className="mt-0.5 shrink-0" aria-hidden />
           {level === "MODERATE" ? "মাঝারি ঝুঁকি" : "তথ্য অপর্যাপ্ত"}: স্বাস্থ্যকর্মী আপনাকে কল করে পরামর্শ দেবেন। রেকর্ড পাঠিয়ে দিন।
         </p>
       )}
 
       <details className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-semibold">রেফারেল / পরামর্শ বিস্তারিত</summary>
+        <summary className="flex items-center gap-2 font-semibold">
+          <ChatText size={20} weight="duotone" className="text-plum" aria-hidden />
+          রেফারেল / পরামর্শ বিস্তারিত
+        </summary>
         <Referral info={info} ext={ext} transcript={transcript} needsReferral={level !== "LOW"} />
       </details>
 
@@ -180,13 +217,13 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
         </div>
         {point && (
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={shareLocation} onChange={(e) => setShareLocation(e.target.checked)} className="mt-1 size-4" />
+            <input type="checkbox" checked={shareLocation} onChange={(e) => setShareLocation(e.target.checked)} className="mt-1 size-5 accent-plum" />
             <span>
               আমার লোকেশন ({point.source === "gps" ? "ফোনের GPS" : "ম্যাপে বেছে নেওয়া"}) স্বাস্থ্যকর্মীকে পাঠান, যাতে তিনি আমাকে খুঁজে পান।
             </span>
           </label>
         )}
-        <PrimaryButton type="submit" disabled={busy || !chosenId}>
+        <PrimaryButton type="submit" disabled={!chosenId} loading={busy} icon={PaperPlaneTilt}>
           {busy ? "পাঠানো হচ্ছে…" : "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান"}
         </PrimaryButton>
       </form>
@@ -197,8 +234,8 @@ export function Dispatch({ profile, info, ext, result, transcript, point, onPoin
           <h3 className="font-semibold">আমার সংরক্ষিত রেকর্ড ও অবস্থা</h3>
           <ul className="mt-2 space-y-2">
             {records.slice(0, 5).map((r) => (
-              <li key={r.id} className="rounded-lg bg-cream px-3 py-2 text-sm">
-                <b>Case #{r.id}</b> · {CASE_BADGE[r.risk_level]} · কেন্দ্র: {r.hospital_name} · অ্যাম্বুলেন্স:{" "}
+              <li key={r.id} className="rounded-xl border border-line bg-cream px-3 py-2 text-sm">
+                <b>Case #{r.id}</b> · <CaseRiskBadge risk={r.risk_level} /> · কেন্দ্র: {r.hospital_name} · অ্যাম্বুলেন্স:{" "}
                 <a className="underline" href={`tel:${r.ambulance_phone || "999"}`}>
                   {r.ambulance_phone || "999"}
                 </a>{" "}
@@ -272,12 +309,16 @@ function Referral({
             </select>
           </label>
           <div>
-            <div className="text-sm font-semibold">📱 SMS প্রিভিউ</div>
-            <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-cream p-3 font-sans text-sm">{sms || "…"}</pre>
+            <div className="flex items-center gap-1.5 text-sm font-semibold">
+              <DeviceMobile size={18} weight="duotone" className="text-plum" aria-hidden />
+              SMS প্রিভিউ
+            </div>
+            <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-cream p-3 font-sans text-sm">{sms || "…"}</pre>
           </div>
           {sentAt ? (
             <p className="text-sm text-green-800">
-              ✅ SMS পাঠানো হয়েছে (সিমুলেটেড) → {facility} · {sentAt}
+              <CheckCircle size={16} weight="fill" className="mr-1 inline align-[-3px]" aria-hidden />
+              SMS পাঠানো হয়েছে (সিমুলেটেড) → {facility} · {sentAt}
               <br />
               <span className="text-muted">ডেমো: কোনো আসল SMS পাঠানো হয়নি।</span>
             </p>
@@ -285,8 +326,9 @@ function Referral({
             <SecondaryButton
               onClick={() => setSentAt(new Date().toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" }))}
               disabled={!sms}
+              icon={PaperPlaneTilt}
             >
-              📤 SMS পাঠান (সিমুলেটেড)
+              SMS পাঠান (সিমুলেটেড)
             </SecondaryButton>
           )}
         </>
@@ -294,7 +336,9 @@ function Referral({
       {savedId ? (
         <p className="text-sm text-green-800">এই মূল্যায়নের রেকর্ড সংরক্ষণ করা হয়েছে। ID: {savedId}</p>
       ) : (
-        <SecondaryButton onClick={save}>অ্যানোনিমাইজড রেকর্ড সংরক্ষণ করুন</SecondaryButton>
+        <SecondaryButton onClick={save} icon={FloppyDisk}>
+          অ্যানোনিমাইজড রেকর্ড সংরক্ষণ করুন
+        </SecondaryButton>
       )}
       <NoticeBox notice={notice} />
     </div>

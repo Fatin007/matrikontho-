@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Loader } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 
 export default function Index() {
@@ -9,5 +10,5 @@ export default function Index() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => router.replace(data.session ? "/home" : "/login"));
   }, [router]);
-  return null;
+  return <Loader className="min-h-[70vh]" />;
 }

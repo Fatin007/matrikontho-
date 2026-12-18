@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
 
@@ -10,7 +10,10 @@ const bangla = Noto_Sans_Bengali({
 export const metadata: Metadata = {
   title: "মাতৃকণ্ঠ | Matrikontho",
   description: "বাংলা ভয়েসে মাতৃস্বাস্থ্য ঝুঁকি স্ক্রিনিং ও রেফারেল সহায়ক",
+  appleWebApp: { title: "মাতৃকণ্ঠ", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#9b3a6b" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

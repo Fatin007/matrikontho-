@@ -66,12 +66,6 @@ export type Assessment = {
   sms_sent: boolean;
 };
 
-export const CASE_BADGE: Record<CaseRisk, string> = {
-  "High Risk": "🔴 উচ্চ ঝুঁকি",
-  "Moderate Risk": "🟡 মাঝারি ঝুঁকি",
-  "Low Risk": "🟢 নিম্ন ঝুঁকি",
-};
-
 /** Symptom keys as Bangla labels; free-text symptoms stay as they are. */
 export const symptomText = (symptoms: string[]) =>
   symptoms.map((s) => SYMPTOM_LABELS[s as keyof typeof SYMPTOM_LABELS] ?? s).join(", ");

@@ -6,22 +6,19 @@ export * from "./symptoms";
 
 export type RiskLevel = "HIGH" | "MODERATE" | "LOW" | "UNKNOWN";
 
-export const RISK_STYLE: Record<RiskLevel, { icon: string; label: string; action: string; card: string }> = {
-  HIGH: { icon: "🔴", label: "উচ্চ ঝুঁকি", action: "এখনই হাসপাতালে যান", card: "border-red-300 bg-red-50 text-red-900" },
+export const RISK_STYLE: Record<RiskLevel, { label: string; action: string; card: string }> = {
+  HIGH: { label: "উচ্চ ঝুঁকি", action: "এখনই হাসপাতালে যান", card: "border-red-300 bg-red-50 text-red-900" },
   MODERATE: {
-    icon: "🟠",
     label: "মাঝারি ঝুঁকি",
     action: "আজই স্বাস্থ্যকর্মীর সঙ্গে যোগাযোগ করুন",
     card: "border-orange-300 bg-orange-50 text-orange-900",
   },
   LOW: {
-    icon: "🟢",
     label: "প্রাথমিকভাবে কম ঝুঁকি",
     action: "নিয়মিত চেকআপ চালিয়ে যান",
     card: "border-green-300 bg-green-50 text-green-900",
   },
   UNKNOWN: {
-    icon: "⚪",
     label: "তথ্য অপর্যাপ্ত",
     action: "স্বাস্থ্যকর্মীর মাধ্যমে যাচাই করুন",
     card: "border-gray-300 bg-gray-50 text-gray-800",

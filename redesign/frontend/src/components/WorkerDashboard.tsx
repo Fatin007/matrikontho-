@@ -1,10 +1,27 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { errorText, NoticeBox, PrimaryButton, SecondaryButton, TextInput, inputClass, type Notice } from "@/components/ui";
+import {
+  Bell,
+  ChartBar,
+  CheckCircle,
+  DownloadSimple,
+  Drop,
+  FloppyDisk,
+  FunnelSimple,
+  Heartbeat,
+  MapPin,
+  NavigationArrow,
+  Phone,
+  Stethoscope,
+  Tray,
+  Warning,
+  type Icon,
+} from "@phosphor-icons/react";
+import { CaseRiskBadge } from "@/components/Risk";
+import { errorText, ListSkeleton, NoticeBox, PrimaryButton, SecondaryButton, Skeleton, TextInput, inputClass, type Notice } from "@/components/ui";
 import type { Profile } from "@/lib/api";
 import {
-  CASE_BADGE,
   downloadAssessmentsCsv,
   listAssessments,
   recordBp,
@@ -39,13 +56,15 @@ export function WorkerDashboard({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+      <section className="mk-rise rounded-2xl border border-line bg-white p-5 shadow-sm">
         <p className="text-muted">
           স্বাস্থ্যকর্মী নিজে ঝুঁকি নির্ণয় করেন না; মায়েদের রেকর্ড পর্যালোচনা করেন, উচ্চ ঝুঁকির রোগী হাসপাতালে এলে প্রেশার (BP) মেপে
           রেকর্ডসহ ডাক্তারের কাছে পাঠান এবং মাঝারি ঝুঁকিতে ফোনে কল করে পরামর্শ/ফলো-আপ দেন।
         </p>
         <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <div className="font-semibold text-green-700">নোটিফিকেশন: চালু (ON)</div>
+          <div className="inline-flex items-center gap-1 font-semibold text-green-700">
+            <Bell size={16} weight="fill" aria-hidden /> নোটিফিকেশন: চালু (ON)
+          </div>
           {profile.designation && <div>পদবি: {profile.designation}</div>}
           {profile.health_complex && <div>হাসপাতাল/স্বাস্থ্য কমপ্লেক্স: {profile.health_complex}</div>}
           {profile.assigned_area && <div>নির্ধারিত এলাকা: {profile.assigned_area}</div>}
@@ -53,14 +72,24 @@ export function WorkerDashboard({ profile }: { profile: Profile }) {
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Metric label="উচ্চ ঝুঁকি" value={count("High Risk")} tone="text-red-700" />
-        <Metric label="মাঝারি ঝুঁকি" value={count("Moderate Risk")} tone="text-amber-700" />
-        <Metric label="নিম্ন ঝুঁকি" value={count("Low Risk")} tone="text-green-700" />
-        <Metric label="ডাক্তারে পাঠানো" value={cases?.filter((c) => c.sent_to_doctor).length ?? 0} tone="text-plum" />
+        <Metric label="উচ্চ ঝুঁকি" value={count("High Risk")} tone="text-red-700" icon={Heartbeat} badge="bg-red-50 text-red-600" loading={cases === null} />
+        <Metric label="মাঝারি ঝুঁকি" value={count("Moderate Risk")} tone="text-amber-700" icon={Warning} badge="bg-amber-50 text-amber-600" loading={cases === null} />
+        <Metric label="নিম্ন ঝুঁকি" value={count("Low Risk")} tone="text-green-700" icon={CheckCircle} badge="bg-green-50 text-green-600" loading={cases === null} />
+        <Metric
+          label="ডাক্তারে পাঠানো"
+          value={cases?.filter((c) => c.sent_to_doctor).length ?? 0}
+          tone="text-plum"
+          icon={Stethoscope}
+          badge="bg-chip text-plum"
+          loading={cases === null}
+        />
       </div>
 
       <label className="block max-w-sm">
-        <span className="mb-1 block text-sm font-medium">ঝুঁকি অনুযায়ী কেস ফিল্টার করুন</span>
+        <span className="mb-1 flex items-center gap-1.5 text-sm font-medium">
+          <FunnelSimple size={18} weight="duotone" className="text-plum" aria-hidden />
+          ঝুঁকি অনুযায়ী কেস ফিল্টার করুন
+        </span>
         <select value={filter} onChange={(e) => setFilter(e.target.value as CaseRisk | "all")} className={inputClass}>
           {FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
@@ -71,9 +100,12 @@ export function WorkerDashboard({ profile }: { profile: Profile }) {
       </label>
 
       {error && <NoticeBox notice={{ kind: "error", text: error }} />}
-      {cases === null && !error && <p className="text-muted">লোড হচ্ছে…</p>}
+      {cases === null && !error && <ListSkeleton label="কেস লোড হচ্ছে…" />}
       {cases !== null && shown.length === 0 && (
-        <p className="rounded-xl bg-white px-4 py-3 text-muted">এই ক্যাটাগরিতে কোনো মায়ের রেকর্ড পাওয়া যায়নি।</p>
+        <p className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-white p-8 text-center text-muted">
+          <Tray size={44} weight="duotone" className="text-plum/70" aria-hidden />
+          এই ক্যাটাগরিতে কোনো মায়ের রেকর্ড পাওয়া যায়নি।
+        </p>
       )}
       <div className="space-y-3">
         {shown.map((c) => (
@@ -82,18 +114,40 @@ export function WorkerDashboard({ profile }: { profile: Profile }) {
       </div>
 
       <details className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-        <summary className="cursor-pointer text-lg font-semibold">সামগ্রিক কেস সারসংক্ষেপ (Dashboard Analytics)</summary>
+        <summary className="flex items-center gap-2 text-lg font-semibold text-plum-dark">
+          <ChartBar size={24} weight="duotone" aria-hidden />
+          সামগ্রিক কেস সারসংক্ষেপ (Dashboard Analytics)
+        </summary>
         <Analytics />
       </details>
     </div>
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: number; tone: string }) {
+function Metric({
+  label,
+  value,
+  tone,
+  icon: MetricIcon = Drop,
+  badge = "bg-chip text-plum",
+  loading = false,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+  icon?: Icon;
+  badge?: string;
+  loading?: boolean;
+}) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-      <div className="text-sm text-muted">{label}</div>
-      <div className={`text-3xl font-bold ${tone}`}>{value}</div>
+    <div className="mk-rise flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${badge}`} aria-hidden>
+        <MetricIcon size={24} weight="duotone" />
+      </span>
+      <div>
+        <div className="text-sm text-muted">{label}</div>
+        {loading ? <Skeleton className="mt-1 h-8 w-12" /> : <div className={`text-3xl font-bold ${tone}`}>{value}</div>}
+      </div>
     </div>
   );
 }
@@ -119,15 +173,22 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
   }
 
   return (
-    <details open={high} className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-      <summary className="cursor-pointer font-semibold">
-        Case #{c.id} — {c.mother_name} ({CASE_BADGE[c.risk_level]})
+    <details
+      open={high}
+      className={`mk-rise rounded-2xl border bg-white p-5 shadow-sm transition hover:border-plum/40 ${high ? "border-red-200 border-l-4 border-l-red-500" : "border-line"}`}
+    >
+      <summary className="flex flex-wrap items-center gap-2 font-semibold">
+        <span>
+          Case #{c.id} — {c.mother_name}
+        </span>
+        <CaseRiskBadge risk={c.risk_level} />
       </summary>
       <div className="mt-3 space-y-2 text-sm">
         <p>
           <b>মোবাইল:</b>{" "}
           {c.mother_phone ? (
-            <a className="text-plum underline" href={`tel:${c.mother_phone}`}>
+            <a className="inline-flex items-center gap-1 text-plum underline" href={`tel:${c.mother_phone}`}>
+              <Phone size={14} weight="fill" aria-hidden />
               {c.mother_phone}
             </a>
           ) : (
@@ -136,24 +197,26 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
           | <b>সপ্তাহ:</b> {c.pregnancy_week || "নেই"} | <b>এলাকা:</b> {c.location || "নেই"}
         </p>
         {c.latitude != null && c.longitude != null && (
-          <p>
-            <b>মায়ের লোকেশন:</b>{" "}
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <b>মায়ের লোকেশন:</b>
             <a
-              className="font-semibold text-plum underline"
+              className="inline-flex min-h-9 items-center gap-1 font-semibold text-plum underline"
               href={`https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}`}
               target="_blank"
               rel="noreferrer"
             >
-              📍 ম্যাপে দেখুন
-            </a>{" "}
+              <MapPin size={16} weight="fill" aria-hidden />
+              ম্যাপে দেখুন
+            </a>
             <a
-              className="text-plum underline"
+              className="inline-flex min-h-9 items-center gap-1 text-plum underline"
               href={`https://www.google.com/maps/dir/?api=1&destination=${c.latitude},${c.longitude}`}
               target="_blank"
               rel="noreferrer"
             >
-              🧭 পথ দেখুন
-            </a>{" "}
+              <NavigationArrow size={16} weight="fill" aria-hidden />
+              পথ দেখুন
+            </a>
             <span className="text-muted">({c.location_source === "gps" ? "ফোনের GPS থেকে" : "মা ম্যাপে বেছে নিয়েছেন"})</span>
           </p>
         )}
@@ -178,7 +241,7 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
       <div className="mt-4">
         {high ? (
           <>
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">
               উচ্চ ঝুঁকির রোগী হাসপাতালে এলে প্রেশার (BP) মেপে রেকর্ডসহ ডাক্তারের কাছে পাঠান।
             </p>
             <form
@@ -208,19 +271,20 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
                 maxLength={120}
                 defaultValue={c.doctor_name || "দায়িত্বরত ডাক্তার"}
               />
-              <PrimaryButton type="submit" disabled={busy}>
+              <PrimaryButton type="submit" loading={busy} icon={Stethoscope}>
                 BP সেভ করে রেকর্ডসহ ডাক্তারের কাছে পাঠান
               </PrimaryButton>
             </form>
             {c.sent_to_doctor && (
-              <p className="mt-2 rounded-lg bg-green-50 px-3 py-2 text-green-800">
+              <p className="mt-2 flex items-center gap-1.5 rounded-xl bg-green-50 px-3 py-2 text-green-800">
+                <CheckCircle size={18} weight="fill" aria-hidden />
                 পাঠানো হয়েছে: BP {c.bp_systolic}/{c.bp_diastolic} mmHg — ডাক্তার: {c.doctor_name}
               </p>
             )}
           </>
         ) : c.risk_level === "Moderate Risk" ? (
           <>
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">
               মাঝারি ঝুঁকি: মাকে কল করে পরামর্শ দিন (নম্বর: {c.mother_phone || "নেই"})।
             </p>
             <form
@@ -228,7 +292,7 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
               onSubmit={(e) => submit(e, (f) => saveFollowUp(c.id, f.note), "ফলো-আপ পরামর্শ সেভ হয়েছে।")}
             >
               <TextInput label="ফোনে পরামর্শ / ফলো-আপ নোট" name="note" maxLength={1000} defaultValue={c.worker_action_note} />
-              <SecondaryButton type="submit" disabled={busy}>
+              <SecondaryButton type="submit" loading={busy} icon={FloppyDisk}>
                 পরামর্শ / ফলো-আপ সেভ করুন
               </SecondaryButton>
             </form>
@@ -257,7 +321,7 @@ function Analytics() {
   }, []);
 
   if (notice) return <div className="mt-3"><NoticeBox notice={notice} /></div>;
-  if (!rows) return <p className="mt-3 text-muted">লোড হচ্ছে…</p>;
+  if (!rows) return <div className="mt-3"><ListSkeleton rows={2} label="সারসংক্ষেপ লোড হচ্ছে…" /></div>;
   if (!rows.length)
     return (
       <p className="mt-3 text-muted">
@@ -293,14 +357,17 @@ function Analytics() {
                 <td className="px-3 py-2">{r.village ?? ""}</td>
                 <td className="max-w-xs px-3 py-2">{r.transcript}</td>
                 <td className="px-3 py-2">{r.referral_facility ?? ""}</td>
-                <td className="px-3 py-2">{r.sms_sent ? "✅" : ""}</td>
+                <td className="px-3 py-2">{r.sms_sent ? <CheckCircle size={18} weight="fill" className="text-green-600" aria-label="পাঠানো হয়েছে" /> : ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <SecondaryButton onClick={() => downloadAssessmentsCsv().catch((e) => setNotice({ kind: "error", text: errorText(e) }))}>
-        📥 CSV ডাউনলোড করুন
+      <SecondaryButton
+        onClick={() => downloadAssessmentsCsv().catch((e) => setNotice({ kind: "error", text: errorText(e) }))}
+        icon={DownloadSimple}
+      >
+        CSV ডাউনলোড করুন
       </SecondaryButton>
     </div>
   );
