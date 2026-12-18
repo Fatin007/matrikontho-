@@ -6,7 +6,7 @@ This is a hackathon prototype. Use made-up patient details only.
 
 - **Voice recordings** go to the API and on to the speech-to-text and AI services (Groq, ElevenLabs, Google Gemini). The API keeps them in memory for the request and does not save them. Each provider's own data terms apply.
 - **Typed or transcribed text** goes to the same AI services for symptom extraction.
-- **Her location** (from the phone or tapped on the map) sorts hospitals by distance in the browser. It is sent and saved only with a case she sends, and only if she leaves "আমার লোকেশন স্বাস্থ্যকর্মীকে পাঠান" ticked. The map images come from OpenStreetMap's tile servers, which see her IP address and the area she is looking at. "ম্যাপে পথ দেখুন" opens Google Maps with the hospital's location only.
+- **Her location** (from the phone or tapped on the map) sorts hospitals by distance in the browser. It is sent and saved only with a case she sends, and only if she leaves "আমার লোকেশন স্বাস্থ্যকর্মীকে পাঠান" ticked. To fill in the address, the API sends the point (rounded to about 10 m) to OpenStreetMap's Nominatim service; her IP and name are not sent, and the API does not save the point. The map images come from OpenStreetMap's tile servers, which see her IP address and the area she is looking at. "ম্যাপে পথ দেখুন" opens Google Maps with the hospital's location only.
 
 ## What is stored
 

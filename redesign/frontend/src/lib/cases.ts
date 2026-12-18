@@ -81,6 +81,10 @@ const patch = (body: unknown) => ({ method: "PATCH", body: JSON.stringify(body) 
 
 export const getHospitals = () => api<Hospital[]>("/hospitals");
 
+/** Bangla address for a map point, from OpenStreetMap through the API (backend app/geo.py). */
+export const addressFor = (latitude: number, longitude: number) =>
+  api<{ address: string }>("/geo/address", post({ latitude, longitude }));
+
 export const referralSms = (extraction: Extraction, caseInfo: CaseInfo, facility: string | null) =>
   api<{ sms: string }>("/referral/sms", post({ extraction, case_info: caseInfo, facility }));
 
