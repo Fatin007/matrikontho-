@@ -14,22 +14,28 @@ import {
   type CareCase,
   type Hospital,
 } from "@/lib/cases";
-import { kmText, nearest, type Point } from "@/lib/geo";
+import { kmText, nearest, type PickedPoint } from "@/lib/geo";
 import type { CaseInfo, Extraction, RiskResult } from "@/lib/screening";
 import { MapPicker } from "./MapPicker";
 
-type Props = { profile: Profile; info: CaseInfo; ext: Extraction; result: RiskResult; transcript: string };
+type Props = {
+  profile: Profile;
+  info: CaseInfo;
+  ext: Extraction;
+  result: RiskResult;
+  transcript: string;
+  point: PickedPoint | null;
+  onPoint: (p: PickedPoint) => void;
+};
 
 /** After the result: nearest hospital, ambulance, referral SMS, and sending the record to a health worker. */
-export function Dispatch({ profile, info, ext, result, transcript }: Props) {
+export function Dispatch({ profile, info, ext, result, transcript, point, onPoint }: Props) {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [hospitalId, setHospitalId] = useState("");
   const [records, setRecords] = useState<CareCase[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
-  const [point, setPoint] = useState<(Point & { source: "gps" | "map" }) | null>(null);
   const [shareLocation, setShareLocation] = useState(true);
-  const [locating, setLocating] = useState(false);
   const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
@@ -39,45 +45,13 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
     myCases().then(setRecords).catch(() => {});
   }, []);
 
-  const hosp = hospitals.find((h) => h.id === hospitalId);
   const level = result.risk_level;
   // The location is sent with her case only if she leaves "share" ticked.
   const near = useMemo(() => (point ? nearest(hospitals, point, 10) : null), [hospitals, point]);
   const choices: (Hospital & { km?: number })[] = near ?? hospitals;
-
-  function pickPoint(p: Point, source: "gps" | "map" = "map") {
-    setPoint({ ...p, source });
-    const closest = nearest(hospitals, p, 1)[0];
-    if (closest) setHospitalId(closest.id);
-  }
-
-  function locateMe() {
-    if (!navigator.geolocation) {
-      setNotice({ kind: "warn", text: "এই ব্রাউজারে লোকেশন পাওয়া যায় না। ম্যাপ থেকে অবস্থান বেছে নিন।" });
-      setShowMap(true);
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        setNotice(null);
-        pickPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }, "gps");
-      },
-      (err) => {
-        setLocating(false);
-        setShowMap(true);
-        setNotice({
-          kind: "warn",
-          text:
-            err.code === err.PERMISSION_DENIED
-              ? "লোকেশনের অনুমতি দেওয়া হয়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।"
-              : "লোকেশন পাওয়া যায়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।",
-        });
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    );
-  }
+  // Her own pick if it is still in the list, else the nearest.
+  const chosenId = choices.some((h) => h.id === hospitalId) ? hospitalId : (near?.[0]?.id ?? "");
+  const hosp = hospitals.find((h) => h.id === chosenId);
 
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -93,7 +67,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
         mother_phone: f.mother_phone,
         pregnancy_week: f.pregnancy_week,
         location: f.location,
-        hospital_id: hospitalId,
+        hospital_id: chosenId,
         ...(point && shareLocation ? { latitude: point.lat, longitude: point.lng, location_source: point.source } : {}),
       });
       setNotice({ kind: "ok", text: `রেকর্ড সংরক্ষিত হয়েছে (Case #${saved.id})। ${saved.routing_note}` });
@@ -107,14 +81,23 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
 
   return (
     <Card title="নিকটস্থ স্বাস্থ্য কমপ্লেক্স, অ্যাম্বুলেন্স ও রেকর্ড পাঠানো">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <PrimaryButton onClick={locateMe} disabled={locating || hospitals.length === 0}>
-          {locating ? "লোকেশন খোঁজা হচ্ছে…" : "📍 আমার লোকেশন দিয়ে কাছের হাসপাতাল খুঁজুন"}
-        </PrimaryButton>
-        <SecondaryButton onClick={() => setShowMap((v) => !v)}>{showMap ? "ম্যাপ বন্ধ করুন" : "🗺️ ম্যাপ থেকে অবস্থান বেছে নিন"}</SecondaryButton>
-      </div>
+      {!point && (
+        <p className="rounded-xl bg-cream px-4 py-3 text-sm">
+          উপরে &quot;ঠিকানা&quot; অংশে &quot;📍 আমার লোকেশন নিন&quot; চাপলে বা ম্যাপে অবস্থান দিলে কাছের হাসপাতাল এখানে দেখাবে।
+        </p>
+      )}
+      <SecondaryButton onClick={() => setShowMap((v) => !v)}>{showMap ? "ম্যাপ বন্ধ করুন" : "🗺️ ম্যাপে হাসপাতাল দেখুন"}</SecondaryButton>
       {showMap && (
-        <MapPicker point={point} hospitals={choices} selectedId={hospitalId} onPick={(p) => pickPoint(p)} onSelect={setHospitalId} />
+        <MapPicker
+          point={point}
+          hospitals={choices}
+          selectedId={chosenId}
+          onPick={(p) => {
+            onPoint({ ...p, source: "map" });
+            setHospitalId("");
+          }}
+          onSelect={setHospitalId}
+        />
       )}
 
       {near?.[0] && (
@@ -127,7 +110,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
         <span className="mb-1 block text-sm font-medium">
           {near ? "কাছের ১০টি সরকারি হাসপাতাল / স্বাস্থ্য কমপ্লেক্স" : "হাসপাতাল / স্বাস্থ্য কমপ্লেক্স নির্বাচন করুন"}
         </span>
-        <select value={hospitalId} onChange={(e) => setHospitalId(e.target.value)} className={inputClass}>
+        <select value={chosenId} onChange={(e) => setHospitalId(e.target.value)} className={inputClass}>
           <option value="">— বেছে নিন —</option>
           {choices.map((h) => (
             <option key={h.id} value={h.id}>
@@ -189,7 +172,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
           <TextInput label="গর্ভাবস্থার সপ্তাহ" name="pregnancy_week" defaultValue={info.gestational_weeks ?? ""} maxLength={10} />
           <TextInput
             key={hosp?.id}
-            label="বর্তমান এলাকা / লোকেশন"
+            label="ঠিকানা"
             name="location"
             defaultValue={info.village || hosp?.area || ""}
             maxLength={120}
@@ -203,7 +186,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
             </span>
           </label>
         )}
-        <PrimaryButton type="submit" disabled={busy || !hospitalId}>
+        <PrimaryButton type="submit" disabled={busy || !chosenId}>
           {busy ? "পাঠানো হচ্ছে…" : "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান"}
         </PrimaryButton>
       </form>

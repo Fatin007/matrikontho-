@@ -23,6 +23,8 @@ import {
   type SymptomKey,
 } from "@/lib/screening";
 import { Dispatch } from "./Dispatch";
+import { LocationField } from "./LocationField";
+import type { PickedPoint } from "@/lib/geo";
 import { checkRecording, useRecorder, type Recording } from "@/lib/useRecorder";
 
 const STEPS = ["বলুন", "নিশ্চিত করুন", "ফলাফল"];
@@ -34,6 +36,7 @@ export function Screening({ profile }: { profile: Profile }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [info, setInfo] = useState<CaseInfo>({ gestational_weeks: null, village: "" });
+  const [point, setPoint] = useState<PickedPoint | null>(null);
   const [transcript, setTranscript] = useState(""); // the editable text box
   const [asr, setAsr] = useState<{ audio: Blob; text: string; engine: string | null } | null>(null); // last recording and its text
   const [caseText, setCaseText] = useState(""); // text the follow-up answers are added to
@@ -344,16 +347,12 @@ export function Screening({ profile }: { profile: Profile }) {
                   className="w-full rounded-lg border border-line px-3 py-2.5 outline-none focus:border-plum focus:ring-2 focus:ring-blush"
                 />
               </label>
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium">গ্রাম / ইউনিয়ন</span>
-                <input
-                  value={info.village}
-                  maxLength={120}
-                  placeholder="যেমন: চর রাজিবপুর"
-                  onChange={(e) => changeInfo({ ...info, village: e.target.value })}
-                  className="w-full rounded-lg border border-line px-3 py-2.5 outline-none focus:border-plum focus:ring-2 focus:ring-blush"
-                />
-              </label>
+              <LocationField
+                address={info.village}
+                onAddress={(village) => changeInfo({ ...info, village })}
+                point={point}
+                onPoint={setPoint}
+              />
             </div>
             <label className="block">
               <span className="mb-1 block text-sm font-medium">✍️ বক্তব্যের লেখা — যাচাই করুন এবং প্রয়োজনে সংশোধন করুন</span>
@@ -491,7 +490,7 @@ export function Screening({ profile }: { profile: Profile }) {
         )}
         {ext && result && (
           <>
-            <Dispatch profile={profile} info={info} ext={ext} result={result.result} transcript={caseText} />
+            <Dispatch profile={profile} info={info} ext={ext} result={result.result} transcript={caseText} point={point} onPoint={setPoint} />
             <SecondaryButton onClick={startOver}>নতুন মূল্যায়ন শুরু করুন</SecondaryButton>
           </>
         )}

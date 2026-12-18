@@ -1,6 +1,26 @@
-/** Distances for "nearest hospital". The mother's location stays in the browser. */
+/** The mother's location and distances for "nearest hospital". */
 
 export type Point = { lat: number; lng: number };
+export type PickedPoint = Point & { source: "gps" | "map" };
+
+/** The phone's GPS position, or a Bangla message saying why not. */
+export function currentPosition(): Promise<Point> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("এই ব্রাউজারে লোকেশন পাওয়া যায় না। ম্যাপ থেকে অবস্থান বেছে নিন।"));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (err) =>
+        reject(
+          new Error(
+            err.code === err.PERMISSION_DENIED
+              ? "লোকেশনের অনুমতি দেওয়া হয়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।"
+              : "লোকেশন পাওয়া যায়নি। ম্যাপ থেকে আপনার অবস্থান বেছে নিন।",
+          ),
+        ),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  });
+}
 
 /** Straight-line distance in km (haversine). Road distance is longer. */
 export function distanceKm(a: Point, b: Point): number {
