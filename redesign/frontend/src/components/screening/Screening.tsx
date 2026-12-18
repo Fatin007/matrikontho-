@@ -43,6 +43,7 @@ export function Screening({ profile }: { profile: Profile }) {
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<{ result: RiskResult; advice: string[] } | null>(null);
   const [busy, setBusy] = useState("");
+  const [screeningId, setScreeningId] = useState<number | null>(null); // this screening's history row
   const [notice, setNotice] = useState<Notice>(null);
 
   const step = result ? 3 : ext ? 2 : 1;
@@ -65,6 +66,7 @@ export function Screening({ profile }: { profile: Profile }) {
     setFollowUp(null);
     setAnswer("");
     setResult(null);
+    setScreeningId(null); // a new transcript is a new screening
   }
 
   function startOver() {
@@ -192,7 +194,11 @@ export function Screening({ profile }: { profile: Profile }) {
 
   function runAssessment() {
     if (!ext) return;
-    void run("প্রাথমিক ঝুঁকি মূল্যায়ন করা হচ্ছে…", async () => setResult(await assessRisk(ext, info)));
+    void run("প্রাথমিক ঝুঁকি মূল্যায়ন করা হচ্ছে…", async () => {
+      const r = await assessRisk(ext, info, caseText, screeningId);
+      setResult(r);
+      setScreeningId(r.screening_id ?? screeningId);
+    });
   }
 
   // --- render -------------------------------------------------------------

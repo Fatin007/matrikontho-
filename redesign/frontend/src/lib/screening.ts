@@ -84,6 +84,25 @@ export function answerFollowUp(body: {
   );
 }
 
-export function assessRisk(extraction: Extraction, caseInfo: CaseInfo) {
-  return api<{ result: RiskResult; advice: string[] }>("/screening/assess", json({ extraction, case_info: caseInfo }));
+/** Also saves the mother's history; pass the id from the first call to update that row instead of adding one. */
+export function assessRisk(extraction: Extraction, caseInfo: CaseInfo, transcript: string, screeningId: number | null) {
+  return api<{ result: RiskResult; advice: string[]; screening_id: number | null }>(
+    "/screening/assess",
+    json({ extraction, case_info: caseInfo, transcript, screening_id: screeningId }),
+  );
 }
+
+export type Screening = {
+  id: number;
+  created_at: string;
+  transcript: string;
+  symptoms: string[];
+  risk_level: RiskLevel;
+  reasons: string[];
+  recommendation: string;
+  advice: string[];
+  gestational_weeks: number | null;
+  village: string;
+};
+
+export const screeningHistory = () => api<Screening[]>("/screening/history");

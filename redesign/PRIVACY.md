@@ -15,6 +15,7 @@ Everything is in the Supabase project's Postgres database, which Supabase encryp
 |---|---|---|
 | `profiles` | Name, role, phone, and for health workers their designation, hospital and area | The account is created |
 | `care_cases` | Mother's name, phone, pregnancy week, location, risk, symptoms, what she said, chosen hospital; later the BP, doctor and follow-up notes | She presses "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান" |
+| `screenings` | Her own history: what she said, symptoms, risk, reasons, advice, pregnancy week, village | Automatically, each time she runs an assessment |
 | `assessments` | Risk, reasons, symptoms, what she said, village, referral SMS text. No name. | Someone presses "অ্যানোনিমাইজড রেকর্ড সংরক্ষণ করুন" |
 
 The `assessments` record has no name, but what she said and the village can still identify her. Treat it as personal data.
@@ -25,7 +26,7 @@ Passwords are held by Supabase Auth, hashed. Logins use an internal address (`mo
 
 The database enforces these rules itself (Row Level Security), so they hold even if the API has a bug:
 
-- A mother sees only her own profile and her own cases.
+- A mother sees only her own profile, her own cases and her own screening history. Health workers cannot see her history, only the cases she sends.
 - An approved health worker sees and updates cases, and reads the assessment log. They can change only the BP, doctor and follow-up fields, never the risk level.
 - A health worker who is not yet approved sees nothing.
 - Nobody can edit their own profile, give themselves a role, or approve themselves.

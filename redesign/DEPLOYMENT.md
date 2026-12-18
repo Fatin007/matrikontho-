@@ -5,7 +5,7 @@ Three free services: Supabase (database and login), Railway (API), Vercel (websi
 ## 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, paste and run `backend/supabase/migrations/20261218000000_init.sql`. It creates the tables and the access rules.
+2. In **SQL Editor**, paste and run each file in `backend/supabase/migrations/`, oldest first (`20261218000000_init.sql`, then `20261218010000_screenings.sql`). They create the tables and the access rules.
 3. From **Project Settings → API Keys** (the **Legacy API keys** tab on newer projects), copy the Project URL, the `anon` key and the `service_role` key.
 
 Free projects pause after a week without use. Open the dashboard and resume the project before a demo.

@@ -113,3 +113,16 @@ def test_mother_cannot_update_her_case(high_case):
     except Exception:
         rows = []
     assert rows == []
+
+
+def test_screening_history_is_private(live, high_case):
+    api, mother, pending_worker, _ = live
+    _, _, headers = high_case
+    saved = api.post("/screening/assess", headers=headers, json={"extraction": HIGH, "transcript": "রক্তপাত হচ্ছে"}).json()
+    assert saved["screening_id"]
+    assert [s["id"] for s in api.get("/screening/history", headers=headers).json()][0] == saved["screening_id"]
+    other_db, other_headers = mother()
+    assert api.get("/screening/history", headers=other_headers).json() == []
+    assert other_db.table("screenings").select("id").execute().data == []
+    worker_db, _ = pending_worker()
+    assert worker_db.table("screenings").select("id").execute().data == []

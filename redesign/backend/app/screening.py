@@ -7,9 +7,11 @@ here: saving a case is Sprint 3.
 
 import io
 import json
+import logging
 import threading
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
@@ -22,6 +24,7 @@ from modules.llm_extractor import SYMPTOM_FIELDS, extract_symptoms
 from modules.triage_engine import assess
 
 router = APIRouter(prefix="/screening", tags=["screening"])
+log = logging.getLogger(__name__)
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
 AI_CALLS_PER_DAY = 60  # per user; one screening uses about 3-6 calls
@@ -195,9 +198,53 @@ def answer(body: AnswerRequest, user: CurrentUser = Depends(current_user)) -> di
 class AssessRequest(BaseModel):
     extraction: dict
     case_info: CaseInfo = CaseInfo()
+    transcript: str = Field(default="", max_length=4000)
+    screening_id: int | None = None  # set when re-assessing the same screening: update, not a new row
 
 
 @router.post("/assess")
-def assess_risk(body: AssessRequest, _user: CurrentUser = Depends(current_user)) -> dict:
-    result = assess(body.extraction, context=_context(body.case_info))
-    return {"result": result, "advice": advice_for(result)}
+def assess_risk(body: AssessRequest, user: CurrentUser = Depends(current_user)) -> dict:
+    context = _context(body.case_info)
+    result = assess(body.extraction, context=context)
+    advice = advice_for(result)
+    saved_id = _save_for_history(user, body, context, result, advice) if user.role == "mother" else None
+    return {"result": result, "advice": advice, "screening_id": saved_id}
+
+
+def _save_for_history(user: CurrentUser, body: AssessRequest, context: dict, result: dict, advice: list) -> int | None:
+    """Keep the mother's own record of this screening. A failure here must not hide her result."""
+    row = {
+        "transcript": body.transcript.strip(),
+        "symptoms": [s for s in body.extraction.get("symptoms") or [] if isinstance(s, str)][:30],
+        "risk_level": str(result.get("risk_level", "UNKNOWN")).upper(),
+        "reasons": result.get("reasons") if isinstance(result.get("reasons"), list) else [],
+        "recommendation": str(result.get("recommendation", "")),
+        "advice": advice,
+        "extraction_method": body.extraction.get("extraction_method"),
+        "gestational_weeks": context["gestational_weeks"],
+        "village": context["village"],
+    }
+    try:
+        table = user.db.table("screenings")
+        if body.screening_id is not None:
+            # RLS: only her own row can match; anything else updates nothing and we insert instead.
+            rows = (
+                table.update({**row, "updated_at": datetime.now(timezone.utc).isoformat()})
+                .eq("id", body.screening_id)
+                .execute()
+                .data
+            )
+            if rows:
+                return rows[0]["id"]
+        return table.insert({**row, "mother_id": user.id}).execute().data[0]["id"]
+    except Exception:
+        log.exception("could not save the screening to history")
+        return None
+
+
+@router.get("/history")
+def history(user: CurrentUser = Depends(current_user)) -> list[dict]:
+    """The mother's past screenings, newest first."""
+    if user.role != "mother":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "এই কাজের অনুমতি আপনার নেই।")
+    return user.db.table("screenings").select("*").order("created_at", desc=True).limit(100).execute().data

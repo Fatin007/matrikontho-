@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { Limitations } from "@/components/Limitations";
+import { History } from "@/components/screening/History";
 import { Screening } from "@/components/screening/Screening";
 import { WorkerDashboard } from "@/components/WorkerDashboard";
 import { api, ApiError, type Profile } from "@/lib/api";
@@ -13,7 +14,7 @@ export default function HomePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"main" | "limits">("main");
+  const [tab, setTab] = useState<"main" | "history" | "limits">("main");
 
   useEffect(() => {
     api<Profile>("/me")
@@ -63,8 +64,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div role="tablist" className="mt-6 flex gap-2 border-b border-line">
-        {(["main", "limits"] as const).map((t) => (
+      <div role="tablist" className="mt-6 flex gap-2 overflow-x-auto whitespace-nowrap border-b border-line">
+        {(isWorker ? (["main", "limits"] as const) : (["main", "history", "limits"] as const)).map((t) => (
           <button
             key={t}
             type="button"
@@ -75,13 +76,15 @@ export default function HomePage() {
               tab === t ? "border-plum text-plum" : "border-transparent text-muted"
             }`}
           >
-            {t === "limits" ? "ℹ️ সীমাবদ্ধতা" : isWorker ? "📋 স্বাস্থ্যকর্মী ড্যাশবোর্ড" : "🎙️ নতুন মূল্যায়ন ও সহায়তা"}
+            {t === "limits" ? "ℹ️ সীমাবদ্ধতা" : t === "history" ? "📜 আমার ইতিহাস" : isWorker ? "📋 স্বাস্থ্যকর্মী ড্যাশবোর্ড" : "🎙️ নতুন মূল্যায়ন ও সহায়তা"}
           </button>
         ))}
       </div>
 
       <div className="mt-6">
-        {tab === "limits" ? (
+        {tab === "history" ? (
+          <History />
+        ) : tab === "limits" ? (
           <Limitations />
         ) : isWorker ? (
           <WorkerDashboard profile={profile} />
