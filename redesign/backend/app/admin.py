@@ -44,7 +44,6 @@ def set_approval(worker_id: str, body: Approval, _admin: CurrentUser = Depends(r
         .update({"approved": body.approved})
         .eq("id", worker_id)
         .eq("role", "health_worker")  # never changes a mother or an admin
-        .eq("is_demo", False)  # the shared demo account stays approved
         .execute()
         .data
     )

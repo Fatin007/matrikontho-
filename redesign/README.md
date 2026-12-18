@@ -6,7 +6,7 @@ It is a screening aid, not a diagnosis. The risk level comes from fixed rules in
 
 **Live site:** https://matrikontho.vercel.app · **API:** https://api-production-8d6ffda5.up.railway.app
 
-**Demo health worker:** username `demo`, password `demo1234`. Mothers register with a phone number and password; use made-up details only.
+Mothers register with a phone number and password. Health workers register with a username and can log in once an admin approves them. Use made-up details only.
 
 ## How it works
 

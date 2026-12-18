@@ -142,17 +142,11 @@ export default function LoginPage() {
 
       {/* key: a fresh, empty form whenever role or mode changes */}
       <form key={`${role}-${mode}`} onSubmit={onSubmit} className="mt-5 space-y-4">
-        {mode === "login" && !isMother && (
-          <p className="rounded-lg bg-chip px-3 py-2 text-sm">
-            ডেমো স্বাস্থ্যকর্মী: ইউজারনেম <b>demo</b>, পাসওয়ার্ড <b>demo1234</b>
-          </p>
-        )}
-
         {mode === "login" ? (
           <Field
             label={usesPhone(role) ? "মোবাইল নম্বর" : "ইউজারনেম"}
             name="login_id"
-            placeholder={usesPhone(role) ? "01712345678" : "demo"}
+            placeholder={usesPhone(role) ? "01712345678" : "যেমন: nusrat_hw"}
             inputMode={usesPhone(role) ? "tel" : "text"}
             autoComplete="username"
             required

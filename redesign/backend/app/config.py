@@ -25,8 +25,5 @@ class Settings:
         raw = os.getenv("CORS_ORIGINS", "http://localhost:3000")
         return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
 
-    def allow_demo_worker(self) -> bool:
-        return os.getenv("ALLOW_DEMO_WORKER", "1").strip() != "0"
-
 
 settings = Settings()

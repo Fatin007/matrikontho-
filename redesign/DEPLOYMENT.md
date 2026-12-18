@@ -12,7 +12,7 @@ Free projects pause after a week without use. Open the dashboard and resume the 
 
 ### Admin and approving health workers
 
-A health worker who registers cannot log in until an admin approves them. The admin logs in on the site by choosing **অ্যাডমিন**, and approves or blocks health workers there. The demo account `demo` is created and approved automatically when the API starts; set `ALLOW_DEMO_WORKER=0` to stop that.
+A health worker who registers cannot log in until an admin approves them. The admin logs in on the site by choosing **অ্যাডমিন**, and approves or blocks health workers there.
 
 Admins cannot register on the site. Create one from `backend/` with the service key:
 
@@ -39,7 +39,7 @@ Without an admin, set `approved` to `true` on the worker's row in **Table Editor
 | `GROQ_API_KEY` | Groq key (starts with `gsk_`) |
 | `ELEVENLABS_API_KEY` | ElevenLabs key |
 
-   Optional: `ASR_ORDER`, `EXTRACT_GEMINI_MODEL`, `ELEVENLABS_STT_MODEL`, `GROQ_STT_MODEL`, `ELEVENLABS_KEYTERMS`, `ALLOW_DEMO_WORKER`. See `backend/.env.example`.
+   Optional: `ASR_ORDER`, `EXTRACT_GEMINI_MODEL`, `ELEVENLABS_STT_MODEL`, `GROQ_STT_MODEL`, `ELEVENLABS_KEYTERMS`. See `backend/.env.example`.
 4. Under **Networking**, generate a public domain. Check `https://<domain>/health` returns `{"ok":true}`.
 
 The free plan may sleep when idle; the first request after that is slow. Open `/health` a minute before a demo.
@@ -63,7 +63,7 @@ The free plan may sleep when idle; the first request after that is slow. Open `/
 
 ## Check after deploying
 
-1. Open the site, log in as `demo` / `demo1234`. The health worker dashboard opens.
+1. Register a health worker. Log in as the admin (**অ্যাডমিন**) and approve them. Log in as that health worker: the dashboard opens.
 2. In another browser, register a mother, record a short message, run the assessment and send the record.
 3. Back in the dashboard, reload: the case is there. Record a BP and send it to the doctor.
 4. Reload the mother's page: "আমার সংরক্ষিত রেকর্ড" shows the BP and the doctor.

@@ -28,7 +28,7 @@ Browser (Next.js on Vercel)
 
 - **Reuse the Python logic.** `modules/asr.py`, `llm_extractor.py`, `dialect_terms.py`, `triage_engine.py`, `conversation.py`, `advice_generator.py`, `referral_sms.py`, the files in `data/` and their tests move to the backend unchanged. The risk rules are safety-critical and already tested, so they are not rewritten.
 - **Login without SMS.** Mothers log in with phone and password, health workers with username and password. Each account is a Supabase email+password user. FastAPI builds the email from the role and phone/username and creates the user already confirmed, so no SMS or email provider is needed and nobody can choose their own role.
-- **Health workers need approval.** A new health worker can log in only after an admin sets `profiles.approved = true` in Supabase. The demo worker (`demo` / `demo1234`) is approved from the start and can be switched off with `ALLOW_DEMO_WORKER=0`.
+- **Health workers need approval.** A new health worker can log in only after an admin approves them in the app.
 - **No local Whisper on Railway.** `faster-whisper` needs more memory than Railway's free plan gives. Speech-to-text on Railway uses ElevenLabs, then Gemini, then Groq. Local Whisper stays available for running the backend on a laptop.
 
 ## Features to carry over (checklist)

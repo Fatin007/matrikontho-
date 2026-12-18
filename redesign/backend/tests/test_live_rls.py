@@ -2,7 +2,7 @@
 
 Skipped unless MATRIKONTHO_LIVE_TESTS=1 and the Supabase env vars are set:
     set -a; . ./.env; set +a; MATRIKONTHO_LIVE_TESTS=1 uv run pytest tests/test_live_rls.py -v
-Use a test project if you have one: the demo health worker sees the test case for a moment.
+Use a test project if you have one: approved health workers see the test case for a moment.
 """
 
 import os

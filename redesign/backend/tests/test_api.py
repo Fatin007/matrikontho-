@@ -9,7 +9,6 @@ from app.accounts import AccountError, login_email, normalize_phone
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(accounts, "ensure_demo_worker", lambda: None)
     with TestClient(main.app) as c:
         yield c
 
@@ -74,7 +73,6 @@ def test_every_response_has_a_request_id(client):
 
 
 def test_crash_returns_bangla_500_with_id_and_cors(monkeypatch):
-    monkeypatch.setattr(accounts, "ensure_demo_worker", lambda: None)
 
     def boom(*_a):
         raise RuntimeError("secret provider detail")

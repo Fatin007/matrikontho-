@@ -13,7 +13,6 @@ type Worker = {
   health_complex: string;
   assigned_area: string;
   approved: boolean;
-  is_demo: boolean;
   created_at: string;
 };
 
@@ -85,9 +84,7 @@ export function AdminPanel() {
                 · নিবন্ধন: {new Date(w.created_at).toLocaleDateString("bn-BD")}
               </div>
             </div>
-            {w.is_demo ? (
-              <span className="rounded-full bg-chip px-3 py-1.5 text-sm text-plum-dark">ডেমো অ্যাকাউন্ট (সবসময় চালু)</span>
-            ) : w.approved ? (
+            {w.approved ? (
               <div className="flex items-center gap-3">
                 <span className="rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-green-800">✓ অনুমোদিত</span>
                 <button

@@ -178,9 +178,8 @@ def _match_worker(hospital_name: str, location: str) -> tuple[dict | None, str]:
         .execute()
         .data
     )
-    # Real workers before the demo one, newest first.
+    # Newest first.
     workers.sort(key=lambda w: w["created_at"], reverse=True)
-    workers.sort(key=lambda w: w["is_demo"])
     h_q, loc_q = hospital_name.strip().lower(), location.strip().lower()
 
     for w in workers:

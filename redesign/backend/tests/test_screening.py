@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, main, screening
+from app import main, screening
 from app.auth import CurrentUser, current_user
 from modules.llm_extractor import extract_symptoms
 from modules.triage_engine import assess
@@ -18,7 +18,6 @@ DEMO_CASES = json.loads((Path(__file__).resolve().parent.parent / "data" / "demo
 def client(monkeypatch):
     for key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "ELEVENLABS_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr(accounts, "ensure_demo_worker", lambda: None)
     monkeypatch.setattr(screening, "_calls", screening.defaultdict(int))
     main.app.dependency_overrides[current_user] = lambda: CurrentUser(profile={"id": "u1", "role": "mother"}, db=None)
     with TestClient(main.app) as c:

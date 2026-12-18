@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, admin, main
+from app import admin, main
 from app.auth import CurrentUser, current_user
 
 
@@ -36,17 +36,15 @@ class FakeProfiles:
         return SimpleNamespace(data=hit)
 
 
-def _worker(id, approved, created, demo=False):
-    return {"id": id, "role": "health_worker", "approved": approved, "is_demo": demo, "created_at": created}
+def _worker(id, approved, created):
+    return {"id": id, "role": "health_worker", "approved": approved, "is_demo": False, "created_at": created}
 
 
 @pytest.fixture
 def setup(monkeypatch):
-    monkeypatch.setattr(accounts, "ensure_demo_worker", lambda: None)
     rows = [
         _worker("old_ok", True, "2026-12-01T00:00:00+00:00"),
         _worker("new_wait", False, "2026-12-10T00:00:00+00:00"),
-        _worker("demo", True, "2026-11-01T00:00:00+00:00", demo=True),
         {"id": "mom", "role": "mother", "approved": False, "is_demo": False, "created_at": "2026-12-05T00:00:00+00:00"},
     ]
     fake = FakeProfiles(rows)
@@ -71,7 +69,7 @@ def test_only_admin_can_use_it(setup):
 def test_list_shows_waiting_workers_first_and_no_mothers(setup):
     as_role, _ = setup
     ids = [w["id"] for w in as_role("admin").get("/admin/health-workers").json()]
-    assert ids == ["new_wait", "old_ok", "demo"]
+    assert ids == ["new_wait", "old_ok"]
 
 
 def test_approve_and_block(setup):
@@ -83,9 +81,8 @@ def test_approve_and_block(setup):
     assert rows[1]["approved"] is False
 
 
-def test_cannot_touch_mothers_or_the_demo_account(setup):
+def test_cannot_touch_mothers(setup):
     as_role, rows = setup
     c = as_role("admin")
     assert c.patch("/admin/health-workers/mom", json={"approved": True}).status_code == 404
-    assert c.patch("/admin/health-workers/demo", json={"approved": False}).status_code == 404
-    assert rows[3]["approved"] is False and rows[2]["approved"] is True
+    assert rows[2]["approved"] is False

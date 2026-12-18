@@ -4,7 +4,6 @@ import logging
 import re
 import time
 import uuid
-from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -40,17 +39,7 @@ logging.basicConfig(
 log = logging.getLogger("matrikontho")
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    try:
-        accounts.ensure_demo_worker()
-    except Exception:
-        # Keep serving /health so a missing key shows up in logs, not as a crash loop.
-        log.exception("could not check the demo health worker; is Supabase configured?")
-    yield
-
-
-app = FastAPI(title="Matrikontho API", lifespan=lifespan)
+app = FastAPI(title="Matrikontho API")
 
 
 @app.middleware("http")

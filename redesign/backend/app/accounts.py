@@ -14,14 +14,11 @@ import re
 
 from supabase import AuthApiError
 
-from app.config import settings
 from app.supabase import admin_client
 
 log = logging.getLogger(__name__)
 
 MIN_PASSWORD_LEN = 6
-DEMO_USERNAME = "demo"
-DEMO_PASSWORD = "demo1234"
 
 # shortcut: a domain we do not own and never mail; switch to a real domain if
 # Supabase starts rejecting it or we add email features.
@@ -145,34 +142,3 @@ def register_health_worker(
         raise AccountError("এই ইউজারনেম দিয়ে আগেই স্বাস্থ্যকর্মী অ্যাকাউন্ট আছে। লগইন করুন।")
     return username
 
-
-def ensure_demo_worker() -> None:
-    """Create the labelled, pre-approved demo health worker if it is missing."""
-    if not settings.allow_demo_worker():
-        return
-    existing = (
-        admin_client()
-        .table("profiles")
-        .select("id")
-        .eq("role", "health_worker")
-        .eq("login_id", DEMO_USERNAME)
-        .limit(1)
-        .execute()
-        .data
-    )
-    if existing:
-        return
-    _create(
-        "health_worker",
-        DEMO_USERNAME,
-        DEMO_PASSWORD,
-        {
-            "full_name": "ডেমো স্বাস্থ্যকর্মী",
-            "designation": "ডেমো ভূমিকা",
-            "health_complex": "ডেমো স্বাস্থ্য কমপ্লেক্স",
-            "assigned_area": "ডেমো এলাকা",
-            "approved": True,
-            "is_demo": True,
-        },
-    )
-    log.info("demo health worker created")

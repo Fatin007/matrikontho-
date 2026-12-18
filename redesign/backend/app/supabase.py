@@ -1,7 +1,7 @@
 """Supabase clients.
 
 admin_client(): service-role key, bypasses Row Level Security. Only for work no
-    single user may do: creating accounts, the demo account, routing a case.
+    single user may do: creating accounts, approving workers, routing a case.
 user_client(token): publishable key plus the caller's access token, so every
     query runs as that user and Row Level Security applies. One per request.
 """

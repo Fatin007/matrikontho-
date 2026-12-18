@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, cases, main
+from app import cases, main
 from app.auth import CurrentUser, current_user
 
 
@@ -26,13 +26,12 @@ class _FakeAdmin:
         return _Query(list(self.workers))
 
 
-def _worker(id, hc="", area="", demo=False, created="2026-12-01"):
-    return {"id": id, "full_name": id, "health_complex": hc, "assigned_area": area, "is_demo": demo, "created_at": created}
+def _worker(id, hc="", area="", created="2026-12-01"):
+    return {"id": id, "full_name": id, "health_complex": hc, "assigned_area": area, "is_demo": False, "created_at": created}
 
 
 @pytest.fixture
 def as_role(monkeypatch):
-    monkeypatch.setattr(accounts, "ensure_demo_worker", lambda: None)
 
     def login(role):
         profile = {"id": "u1", "role": role, "full_name": "রিনা", "phone": "01712345678",
@@ -44,17 +43,17 @@ def as_role(monkeypatch):
     main.app.dependency_overrides.clear()
 
 
-def test_routing_prefers_hospital_then_area_then_real_worker(monkeypatch):
+def test_routing_prefers_hospital_then_area_then_newest_worker(monkeypatch):
     workers = [
-        _worker("demo", hc="", demo=True, created="2026-12-10"),
+        _worker("newest", created="2026-12-10"),
         _worker("area_hw", area="সদর দক্ষিণ"),
         _worker("hosp_hw", hc="কুমিল্লা মেডিকেল কলেজ হাসপাতাল"),
     ]
     monkeypatch.setattr(cases, "admin_client", lambda: _FakeAdmin(workers))
     assert cases._match_worker("কুমিল্লা মেডিকেল কলেজ হাসপাতাল (ComMC)", "")[0]["id"] == "hosp_hw"
     assert cases._match_worker("অন্য হাসপাতাল", "সদর দক্ষিণ")[0]["id"] == "area_hw"
-    # no match: any approved worker, but a real one before the demo account
-    assert cases._match_worker("অন্য", "অন্য")[0]["id"] in ("area_hw", "hosp_hw")
+    # no match: the newest approved worker
+    assert cases._match_worker("অন্য", "অন্য")[0]["id"] == "newest"
     monkeypatch.setattr(cases, "admin_client", lambda: _FakeAdmin([]))
     assert cases._match_worker("x", "y")[0] is None
 
