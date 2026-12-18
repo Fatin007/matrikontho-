@@ -11,9 +11,10 @@ import io
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.auth import CurrentUser, current_user
 from app.screening import CaseInfo, _context
@@ -187,6 +188,16 @@ class CaseRequest(BaseModel):
     pregnancy_week: str = Field(default="", max_length=10)
     location: str = Field(default="", max_length=120)
     hospital_id: str
+    # Her phone's GPS or a point she tapped on the map; roughly Bangladesh.
+    latitude: float | None = Field(default=None, ge=20, le=27)
+    longitude: float | None = Field(default=None, ge=87.5, le=93)
+    location_source: Literal["gps", "map"] | None = None
+
+    @model_validator(mode="after")
+    def _location_complete(self):
+        if len({self.latitude is None, self.longitude is None, self.location_source is None}) > 1:
+            raise ValueError("latitude, longitude and location_source go together")
+        return self
 
 
 @router.post("/cases", status_code=status.HTTP_201_CREATED)
@@ -214,6 +225,8 @@ def create_case(body: CaseRequest, user: CurrentUser = Depends(current_user)) ->
         "assigned_worker_name": worker["full_name"] if worker else "",
         "routing_note": note,
     }
+    if body.latitude is not None:
+        row |= {"latitude": round(body.latitude, 5), "longitude": round(body.longitude, 5), "location_source": body.location_source}
     return user.db.table("care_cases").insert(row).execute().data[0]
 
 

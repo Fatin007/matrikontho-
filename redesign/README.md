@@ -23,7 +23,7 @@ Mothers register with a phone number and password. Health workers register with 
 2. The backend extracts symptoms. If every AI service is down, keyword rules still work.
 3. She confirms or corrects the symptoms and answers follow-up questions.
 4. The backend applies the rules and returns the risk level and advice. It recomputes the risk every time it saves a case, so the browser cannot change it.
-5. She finds the nearest government hospital: from her phone's location, or by tapping her place on the map. The location stays in the browser; only the chosen hospital is sent.
+5. She finds the nearest government hospital: from her phone's location, or by tapping her place on the map. If she agrees, her map point goes with the case so the health worker can open it in Google Maps.
 6. She sends the case. The backend routes it to an approved health worker: one at her chosen hospital, otherwise in her area, otherwise any.
 7. The health worker records BP, sends the case to a doctor, or writes a phone follow-up note. The mother sees the new status.
 

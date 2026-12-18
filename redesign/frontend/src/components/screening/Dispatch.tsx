@@ -27,7 +27,8 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
   const [records, setRecords] = useState<CareCase[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
-  const [point, setPoint] = useState<Point | null>(null);
+  const [point, setPoint] = useState<(Point & { source: "gps" | "map" }) | null>(null);
+  const [shareLocation, setShareLocation] = useState(true);
   const [locating, setLocating] = useState(false);
   const [showMap, setShowMap] = useState(false);
 
@@ -40,12 +41,12 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
 
   const hosp = hospitals.find((h) => h.id === hospitalId);
   const level = result.risk_level;
-  // The location never leaves the browser; only the chosen hospital is sent.
+  // The location is sent with her case only if she leaves "share" ticked.
   const near = useMemo(() => (point ? nearest(hospitals, point, 10) : null), [hospitals, point]);
   const choices: (Hospital & { km?: number })[] = near ?? hospitals;
 
-  function pickPoint(p: Point) {
-    setPoint(p);
+  function pickPoint(p: Point, source: "gps" | "map" = "map") {
+    setPoint({ ...p, source });
     const closest = nearest(hospitals, p, 1)[0];
     if (closest) setHospitalId(closest.id);
   }
@@ -61,7 +62,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
       (pos) => {
         setLocating(false);
         setNotice(null);
-        pickPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        pickPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }, "gps");
       },
       (err) => {
         setLocating(false);
@@ -93,6 +94,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
         pregnancy_week: f.pregnancy_week,
         location: f.location,
         hospital_id: hospitalId,
+        ...(point && shareLocation ? { latitude: point.lat, longitude: point.lng, location_source: point.source } : {}),
       });
       setNotice({ kind: "ok", text: `রেকর্ড সংরক্ষিত হয়েছে (Case #${saved.id})। ${saved.routing_note}` });
       setRecords(await myCases());
@@ -112,7 +114,7 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
         <SecondaryButton onClick={() => setShowMap((v) => !v)}>{showMap ? "ম্যাপ বন্ধ করুন" : "🗺️ ম্যাপ থেকে অবস্থান বেছে নিন"}</SecondaryButton>
       </div>
       {showMap && (
-        <MapPicker point={point} hospitals={choices} selectedId={hospitalId} onPick={pickPoint} onSelect={setHospitalId} />
+        <MapPicker point={point} hospitals={choices} selectedId={hospitalId} onPick={(p) => pickPoint(p)} onSelect={setHospitalId} />
       )}
 
       {near?.[0] && (
@@ -193,6 +195,14 @@ export function Dispatch({ profile, info, ext, result, transcript }: Props) {
             maxLength={120}
           />
         </div>
+        {point && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={shareLocation} onChange={(e) => setShareLocation(e.target.checked)} className="mt-1 size-4" />
+            <span>
+              আমার লোকেশন ({point.source === "gps" ? "ফোনের GPS" : "ম্যাপে বেছে নেওয়া"}) স্বাস্থ্যকর্মীকে পাঠান, যাতে তিনি আমাকে খুঁজে পান।
+            </span>
+          </label>
+        )}
         <PrimaryButton type="submit" disabled={busy || !hospitalId}>
           {busy ? "পাঠানো হচ্ছে…" : "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান"}
         </PrimaryButton>

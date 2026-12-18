@@ -6,7 +6,7 @@ This is a hackathon prototype. Use made-up patient details only.
 
 - **Voice recordings** go to the API and on to the speech-to-text and AI services (Groq, ElevenLabs, Google Gemini). The API keeps them in memory for the request and does not save them. Each provider's own data terms apply.
 - **Typed or transcribed text** goes to the same AI services for symptom extraction.
-- **Her location** (from the phone or tapped on the map) stays in the browser. It is used to sort hospitals by distance and is not sent to the API or saved. The map images come from OpenStreetMap's tile servers, which see her IP address and the area she is looking at. "ম্যাপে পথ দেখুন" opens Google Maps with the hospital's location only.
+- **Her location** (from the phone or tapped on the map) sorts hospitals by distance in the browser. It is sent and saved only with a case she sends, and only if she leaves "আমার লোকেশন স্বাস্থ্যকর্মীকে পাঠান" ticked. The map images come from OpenStreetMap's tile servers, which see her IP address and the area she is looking at. "ম্যাপে পথ দেখুন" opens Google Maps with the hospital's location only.
 
 ## What is stored
 
@@ -15,7 +15,7 @@ Everything is in the Supabase project's Postgres database, which Supabase encryp
 | Table | What | Saved when |
 |---|---|---|
 | `profiles` | Name, role, phone, and for health workers their designation, hospital and area | The account is created |
-| `care_cases` | Mother's name, phone, pregnancy week, location, risk, symptoms, what she said, chosen hospital; later the BP, doctor and follow-up notes | She presses "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান" |
+| `care_cases` | Mother's name, phone, pregnancy week, location (place name, and her map point if she shares it), risk, symptoms, what she said, chosen hospital; later the BP, doctor and follow-up notes | She presses "রেকর্ড সেভ করে স্বাস্থ্যকর্মীর কাছে পাঠান" |
 | `screenings` | Her own history: what she said, symptoms, risk, reasons, advice, pregnancy week, village | Automatically, each time she runs an assessment |
 | `assessments` | Risk, reasons, symptoms, what she said, village, referral SMS text. No name. | Someone presses "অ্যানোনিমাইজড রেকর্ড সংরক্ষণ করুন" |
 

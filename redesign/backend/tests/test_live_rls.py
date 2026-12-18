@@ -64,7 +64,8 @@ def live():
 def high_case(live):
     api, mother, _, cases = live
     db, headers = mother()
-    r = api.post("/cases", headers=headers, json={"extraction": HIGH, "hospital_id": "osm_n2333164534", "risk_level": "Low Risk"})
+    r = api.post("/cases", headers=headers, json={"extraction": HIGH, "hospital_id": "osm_n2333164534", "risk_level": "Low Risk",
+                                            "latitude": 23.46, "longitude": 91.18, "location_source": "gps"})
     assert r.status_code == 201, r.text
     cases.append(r.json()["id"])
     return r.json(), db, headers
@@ -73,6 +74,7 @@ def high_case(live):
 def test_server_decides_the_risk(high_case):
     case, _, _ = high_case
     assert case["risk_level"] == "High Risk"  # the "Low Risk" the browser sent is ignored
+    assert (case["latitude"], case["longitude"], case["location_source"]) == (23.46, 91.18, "gps")
 
 
 def test_mother_cannot_read_another_mothers_case(live, high_case):

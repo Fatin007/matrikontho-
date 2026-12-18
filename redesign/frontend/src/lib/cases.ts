@@ -34,6 +34,9 @@ export type CareCase = {
   mother_phone: string;
   pregnancy_week: string;
   location: string;
+  latitude: number | null;
+  longitude: number | null;
+  location_source: "gps" | "map" | null;
   risk_level: CaseRisk;
   symptoms: string[];
   transcript: string;
@@ -98,6 +101,9 @@ export const createCase = (body: {
   pregnancy_week: string;
   location: string;
   hospital_id: string;
+  latitude?: number;
+  longitude?: number;
+  location_source?: "gps" | "map";
 }) => api<CareCase>("/cases", post(body));
 
 export const myCases = () => api<CareCase[]>("/cases/mine");

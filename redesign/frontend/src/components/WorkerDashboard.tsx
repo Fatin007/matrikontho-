@@ -135,6 +135,28 @@ function CaseCard({ c, onSaved }: { c: CareCase; onSaved: (c: CareCase) => void 
           )}{" "}
           | <b>সপ্তাহ:</b> {c.pregnancy_week || "নেই"} | <b>এলাকা:</b> {c.location || "নেই"}
         </p>
+        {c.latitude != null && c.longitude != null && (
+          <p>
+            <b>মায়ের লোকেশন:</b>{" "}
+            <a
+              className="font-semibold text-plum underline"
+              href={`https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              📍 ম্যাপে দেখুন
+            </a>{" "}
+            <a
+              className="text-plum underline"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${c.latitude},${c.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              🧭 পথ দেখুন
+            </a>{" "}
+            <span className="text-muted">({c.location_source === "gps" ? "ফোনের GPS থেকে" : "মা ম্যাপে বেছে নিয়েছেন"})</span>
+          </p>
+        )}
         <p>
           <b>হাসপাতাল:</b> {c.hospital_name} | <b>অ্যাম্বুলেন্স হেল্পলাইন:</b> {c.ambulance_phone || "999"}
         </p>

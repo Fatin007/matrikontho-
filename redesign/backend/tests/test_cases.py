@@ -97,3 +97,45 @@ def test_hospital_list_is_usable():
     for h in cases.NEARBY_HOSPITALS:
         assert h["name"] and h["area"] and h["ambulance_phone"] == "999"
         assert 20.5 < h["lat"] < 26.7 and 88.0 < h["lng"] < 92.7, h  # inside Bangladesh
+
+
+def _post_case_as_mother(monkeypatch, **extra):
+    saved = []
+
+    class _Insert:
+        def __init__(self, row):
+            saved.append(row)
+
+        def execute(self):
+            return type("R", (), {"data": [saved[-1]]})()
+
+    db = type("DB", (), {"table": lambda self, _n: type("T", (), {"insert": lambda self, row: _Insert(row)})()})()
+    monkeypatch.setattr(cases, "admin_client", lambda: _FakeAdmin([]))
+    profile = {"id": "m1", "role": "mother", "full_name": "রিনা", "phone": "01712345678"}
+    main.app.dependency_overrides[current_user] = lambda: CurrentUser(profile=profile, db=db)
+    try:
+        r = TestClient(main.app).post("/cases", json={"extraction": {}, "hospital_id": "osm_n2333164534", **extra})
+    finally:
+        main.app.dependency_overrides.clear()
+    return r, saved
+
+
+def test_case_saves_her_location(monkeypatch):
+    r, saved = _post_case_as_mother(monkeypatch, latitude=23.4607123, longitude=91.1809456, location_source="gps")
+    assert r.status_code == 201
+    assert (saved[0]["latitude"], saved[0]["longitude"], saved[0]["location_source"]) == (23.46071, 91.18095, "gps")
+
+
+def test_case_without_location_has_no_location_columns(monkeypatch):
+    r, saved = _post_case_as_mother(monkeypatch)
+    assert r.status_code == 201 and "latitude" not in saved[0]
+
+
+@pytest.mark.parametrize("extra", [
+    {"latitude": 23.4, "longitude": 91.1},  # no source
+    {"latitude": 23.4, "location_source": "map"},  # half a point
+    {"latitude": 51.5, "longitude": -0.1, "location_source": "gps"},  # not Bangladesh
+])
+def test_bad_location_is_rejected(monkeypatch, extra):
+    r, saved = _post_case_as_mother(monkeypatch, **extra)
+    assert r.status_code == 422 and not saved
