@@ -46,9 +46,11 @@ def normalize_phone(raw: str) -> str | None:
     return s if re.fullmatch(r"01[3-9]\d{8}", s) else None
 
 
+_EMAIL_PREFIX = {"mother": "mother", "health_worker": "hw", "admin": "admin"}
+
+
 def login_email(role: str, login_id: str) -> str:
-    prefix = "mother" if role == "mother" else "hw"
-    return f"{prefix}.{login_id}@{LOGIN_EMAIL_DOMAIN}"
+    return f"{_EMAIL_PREFIX[role]}.{login_id}@{LOGIN_EMAIL_DOMAIN}"
 
 
 def _check_name(full_name: str) -> str:

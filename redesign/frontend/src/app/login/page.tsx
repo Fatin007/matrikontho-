@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { Field } from "@/components/Field";
 import { api, type Profile } from "@/lib/api";
-import { loginEmail, type Role } from "@/lib/loginEmail";
+import { loginEmail, usesPhone, type Role } from "@/lib/loginEmail";
 import { supabase } from "@/lib/supabase";
 
 const WRONG_LOGIN = "নম্বর/ইউজারনেম বা পাসওয়ার্ড ঠিক নয়।";
@@ -87,11 +87,12 @@ export default function LoginPage() {
       <h1 className="mt-8 text-xl font-semibold">লগইন / রেজিস্ট্রেশন</h1>
       <p className="mt-1 text-sm text-muted">মা অথবা স্বাস্থ্যকর্মী হিসেবে লগইন বা নতুন অ্যাকাউন্ট খুলুন।</p>
 
-      <div role="radiogroup" aria-label="ভূমিকা" className="mt-5 grid grid-cols-2 gap-2">
+      <div role="radiogroup" aria-label="ভূমিকা" className="mt-5 grid grid-cols-3 gap-2">
         {(
           [
             ["mother", "মা"],
             ["health_worker", "স্বাস্থ্যকর্মী"],
+            ["admin", "অ্যাডমিন"],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -101,6 +102,7 @@ export default function LoginPage() {
             aria-checked={role === value}
             onClick={() => {
               setRole(value);
+              if (value === "admin") setMode("login"); // admin accounts are never self-registered
               setError("");
               setNotice("");
             }}
@@ -113,7 +115,7 @@ export default function LoginPage() {
         ))}
       </div>
 
-      <div role="tablist" className="mt-6 flex gap-4 border-b border-line">
+      <div role="tablist" hidden={role === "admin"} className="mt-6 flex gap-4 border-b border-line">
         {(
           [
             ["login", "লগইন"],
@@ -148,10 +150,10 @@ export default function LoginPage() {
 
         {mode === "login" ? (
           <Field
-            label={isMother ? "মোবাইল নম্বর" : "ইউজারনেম"}
+            label={usesPhone(role) ? "মোবাইল নম্বর" : "ইউজারনেম"}
             name="login_id"
-            placeholder={isMother ? "01712345678" : "demo"}
-            inputMode={isMother ? "tel" : "text"}
+            placeholder={usesPhone(role) ? "01712345678" : "demo"}
+            inputMode={usesPhone(role) ? "tel" : "text"}
             autoComplete="username"
             required
           />

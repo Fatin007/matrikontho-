@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from app import accounts
 from app.auth import CurrentUser, current_user
 from app.config import settings
+from app.admin import router as admin_router
 from app.cases import router as cases_router
 from app.screening import router as screening_router
 
@@ -82,6 +83,7 @@ app.add_middleware(
 )
 app.include_router(screening_router)
 app.include_router(cases_router)
+app.include_router(admin_router)
 
 
 class MotherRegistration(BaseModel):

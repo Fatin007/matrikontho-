@@ -32,6 +32,7 @@ def test_login_email_separates_roles():
     # must match frontend/src/lib/loginEmail.ts
     assert login_email("mother", "01712345678") == "mother.01712345678@users.matrikontho.local"
     assert login_email("health_worker", "demo") == "hw.demo@users.matrikontho.local"
+    assert login_email("admin", "01812345678") == "admin.01812345678@users.matrikontho.local"
 
 
 def test_register_mother_validates_before_touching_supabase(client, monkeypatch):

@@ -40,7 +40,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 
 export type Profile = {
   id: string;
-  role: "mother" | "health_worker";
+  role: "mother" | "health_worker" | "admin";
   login_id: string;
   full_name: string;
   phone: string;

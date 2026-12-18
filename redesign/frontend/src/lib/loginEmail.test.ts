@@ -12,4 +12,5 @@ test("normalizePhone", () => {
 test("loginEmail matches the backend", () => {
   assert.equal(loginEmail("mother", "+8801712345678"), "mother.01712345678@users.matrikontho.local");
   assert.equal(loginEmail("health_worker", " Demo "), "hw.demo@users.matrikontho.local");
+  assert.equal(loginEmail("admin", "০১৮১২৩৪৫৬৭৮"), "admin.01812345678@users.matrikontho.local");
 });

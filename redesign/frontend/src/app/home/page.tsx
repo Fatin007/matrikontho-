@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AdminPanel } from "@/components/AdminPanel";
 import { Brand } from "@/components/Brand";
 import { Limitations } from "@/components/Limitations";
 import { History } from "@/components/screening/History";
@@ -44,6 +45,7 @@ export default function HomePage() {
   if (!profile) return <p className="m-6 text-muted">লোড হচ্ছে…</p>;
 
   const isWorker = profile.role === "health_worker";
+  const isAdmin = profile.role === "admin";
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6">
@@ -52,7 +54,7 @@ export default function HomePage() {
         <div className="flex items-center gap-3">
           <div className="text-right">
             <div className="font-semibold">{profile.full_name}</div>
-            <div className="text-sm text-muted">{isWorker ? "ভূমিকা: স্বাস্থ্যকর্মী" : "ভূমিকা: মা"}</div>
+            <div className="text-sm text-muted">{isAdmin ? "ভূমিকা: অ্যাডমিন" : isWorker ? "ভূমিকা: স্বাস্থ্যকর্মী" : "ভূমিকা: মা"}</div>
           </div>
           <button
             type="button"
@@ -65,7 +67,7 @@ export default function HomePage() {
       </header>
 
       <div role="tablist" className="mt-6 flex gap-2 overflow-x-auto whitespace-nowrap border-b border-line">
-        {(isWorker ? (["main", "limits"] as const) : (["main", "history", "limits"] as const)).map((t) => (
+        {(isWorker || isAdmin ? (["main", "limits"] as const) : (["main", "history", "limits"] as const)).map((t) => (
           <button
             key={t}
             type="button"
@@ -76,7 +78,7 @@ export default function HomePage() {
               tab === t ? "border-plum text-plum" : "border-transparent text-muted"
             }`}
           >
-            {t === "limits" ? "ℹ️ সীমাবদ্ধতা" : t === "history" ? "📜 আমার ইতিহাস" : isWorker ? "📋 স্বাস্থ্যকর্মী ড্যাশবোর্ড" : "🎙️ নতুন মূল্যায়ন ও সহায়তা"}
+            {t === "limits" ? "ℹ️ সীমাবদ্ধতা" : t === "history" ? "📜 আমার ইতিহাস" : isAdmin ? "🛡️ স্বাস্থ্যকর্মী অনুমোদন" : isWorker ? "📋 স্বাস্থ্যকর্মী ড্যাশবোর্ড" : "🎙️ নতুন মূল্যায়ন ও সহায়তা"}
           </button>
         ))}
       </div>
@@ -86,11 +88,13 @@ export default function HomePage() {
           <History />
         ) : tab === "limits" ? (
           <Limitations />
+        ) : isAdmin ? (
+          <AdminPanel />
         ) : isWorker ? (
           <WorkerDashboard profile={profile} />
         ) : null}
         {/* Kept mounted (hidden) so switching tabs does not lose a screening in progress. */}
-        {!isWorker && (
+        {profile.role === "mother" && (
           <div hidden={tab !== "main"}>
             <Screening profile={profile} />
           </div>
