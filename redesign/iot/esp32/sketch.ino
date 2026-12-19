@@ -1,5 +1,5 @@
-// Matrikontho risk light: blinks the green, yellow and red LEDs each time someone presses
-// "ঝুঁকি মূল্যায়ন করুন" in the app, then lights the colour of the result.
+// Matrikontho risk light: each time someone presses "ঝুঁকি মূল্যায়ন করুন" in the app, the LED
+// of the result's colour blinks and stays on: green low risk, yellow moderate, red high.
 //
 // The ESP32 polls GET /iot/latest every few seconds (backend app/iot.py). The answer has
 // only a counter and the risk level: {"seq": 7, "risk_level": "HIGH", "at": "..."}.
@@ -31,16 +31,8 @@ int pinFor(const char *risk) {
   return YELLOW;  // MODERATE, and UNKNOWN: missing information is never shown as low risk
 }
 
-// All three in turn (green, yellow, red) three times, then the result's colour blinks and stays on.
+// Only the result's colour: low risk green, moderate yellow, high red. It blinks, then stays on.
 void show(const char *risk) {
-  const int order[] = {GREEN, YELLOW, RED};
-  for (int round = 0; round < 3; round++) {
-    for (int pin : order) {
-      allOff();
-      digitalWrite(pin, HIGH);
-      delay(150);
-    }
-  }
   allOff();
   int pin = pinFor(risk);
   for (int i = 0; i < 5; i++) {
@@ -101,8 +93,11 @@ void setup() {
   pinMode(GREEN, OUTPUT);
   allOff();
   connectWifi();
-  show("LOW");  // self-test: shows the wiring works
-  allOff();
+  for (int pin : {GREEN, YELLOW, RED}) {  // self-test: each LED once, shows the wiring works
+    digitalWrite(pin, HIGH);
+    delay(300);
+    digitalWrite(pin, LOW);
+  }
 }
 
 void loop() {

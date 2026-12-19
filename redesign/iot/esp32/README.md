@@ -1,6 +1,6 @@
 # ESP32 risk light
 
-Three LEDs that react each time someone presses **ঝুঁকি মূল্যায়ন করুন** in the app: green, yellow and red flash in turn three times, then the result's colour blinks and stays on. Red is high risk, green is low, yellow is moderate or not enough information.
+Three LEDs that react each time someone presses **ঝুঁকি মূল্যায়ন করুন** in the app: only the LED of the result's colour blinks, then stays on. Red is high risk, green is low, yellow is moderate or not enough information.
 
 The ESP32 asks the API every 3 seconds: `GET /iot/latest` with the header `X-Device-Key`. The answer has a counter and the risk level only, never a name, phone or what the mother said:
 
