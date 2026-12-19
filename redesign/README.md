@@ -60,6 +60,10 @@ cd frontend && npm test && npm run lint
 
 32 tests copied from the Streamlit app (`test_asr.py`, `test_emergency_*.py`) fail on `main` too: they predate the Groq integration and were never updated.
 
+## ESP32 risk light
+
+`iot/esp32/` has firmware and a Wokwi circuit for three LEDs that flash each time someone presses "ঝুঁকি মূল্যায়ন করুন". See [iot/esp32/README.md](iot/esp32/README.md).
+
 ## More
 
 - [DEPLOYMENT.md](DEPLOYMENT.md): Supabase, Railway and Vercel setup, environment variables.

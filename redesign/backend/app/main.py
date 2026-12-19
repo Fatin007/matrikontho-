@@ -17,6 +17,7 @@ from app.config import settings
 from app.admin import router as admin_router
 from app.cases import router as cases_router
 from app.geo import router as geo_router
+from app.iot import router as iot_router
 from app.screening import router as screening_router
 
 _request_id: ContextVar[str] = ContextVar("request_id", default="-")
@@ -75,6 +76,7 @@ app.include_router(screening_router)
 app.include_router(cases_router)
 app.include_router(admin_router)
 app.include_router(geo_router)
+app.include_router(iot_router)
 
 
 class MotherRegistration(BaseModel):

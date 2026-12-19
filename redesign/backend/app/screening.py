@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
+from app import iot
 from app.auth import CurrentUser, current_user
 from modules.advice_generator import advice_for
 from modules.asr import MIME_BY_EXT, _looks_like_garbage, transcribe_audio
@@ -208,6 +209,7 @@ def assess_risk(body: AssessRequest, user: CurrentUser = Depends(current_user)) 
     result = assess(body.extraction, context=context)
     advice = advice_for(result)
     saved_id = _save_for_history(user, body, context, result, advice) if user.role == "mother" else None
+    iot.record(str(result.get("risk_level", "UNKNOWN")).upper())
     return {"result": result, "advice": advice, "screening_id": saved_id}
 
 
